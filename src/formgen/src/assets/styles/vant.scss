@@ -1,0 +1,8 @@
+$base-color: #1890ff;
+
+::v-deep .van-tabs__line {
+  background-color: $base-color !important;
+}
+::v-deep .van-cascader__option--selected {
+  color: $base-color;
+}

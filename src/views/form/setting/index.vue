@@ -1,0 +1,114 @@
+<template>
+  <div class="setting-container">
+    <el-tabs tab-position="left" class="setting-tabs">
+      <el-tab-pane label="提交设置">
+        <span slot="label">
+          <i class="el-icon-circle-check mr5" />
+          提交设置</span
+        >
+        <submit-setting />
+      </el-tab-pane>
+      <el-tab-pane label="回收设置">
+        <span slot="label">
+          <i class="el-icon-mobile mr5" />
+          回收设置</span
+        >
+        <write-setting />
+      </el-tab-pane>
+      <el-tab-pane label="通知设置">
+        <span slot="label">
+          <i class="el-icon-bell mr5" />
+          通知设置</span
+        >
+        <notify-setting />
+      </el-tab-pane>
+      <el-tab-pane label="分享设置">
+        <span slot="label">
+          <i class="el-icon-share mr5" />
+          分享设置</span
+        >
+        <share-setting />
+      </el-tab-pane>
+      <el-tab-pane label="回复设置">
+        <span slot="label">
+          <i class="el-icon-edit-outline mr5" />
+          回复设置</span
+        >
+        <reply-setting />
+      </el-tab-pane>
+      <el-tab-pane label="共享表单">
+        <span slot="label">
+          <i class="el-icon-thumb mr5" />
+          共享表单</span
+        >
+        <teamwork-setting />
+      </el-tab-pane>
+    </el-tabs>
+  </div>
+</template>
+<script>
+import SubmitSetting from './submit'
+import WriteSetting from './write'
+import NotifySetting from './notify'
+import ShareSetting from './share'
+import TeamworkSetting from './teamwork'
+import ReplySetting from './reply'
+
+export default {
+  name: 'ProjectSetting',
+  components: {
+    SubmitSetting,
+    WriteSetting,
+    NotifySetting,
+    ShareSetting,
+    TeamworkSetting,
+    ReplySetting
+  },
+  data() {
+    return {}
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.setting-container {
+  width: 100%;
+  background-color: var(--color-bg);
+  display: flex;
+  justify-content: center;
+
+  .setting-tabs {
+    border-radius: 8px;
+    margin-top: 20px;
+    width: 900px;
+    min-height: 500px;
+  }
+}
+
+::v-deep.el-tabs--left .el-tabs__nav-wrap.is-left::after {
+  width: 0;
+}
+
+::v-deep .el-tabs--left .el-tabs__item {
+  margin: 10px;
+}
+
+::v-deep .el-tabs--left .el-tabs__item.is-active {
+  background-color: #e5f3fe;
+  border-radius: 8px;
+}
+
+::v-deep .el-tabs__active-bar {
+  display: none;
+}
+
+::v-deep.el-tabs--left .el-tabs__nav.is-left,
+.el-tabs--left .el-tabs__nav.is-right,
+.el-tabs--right .el-tabs__nav.is-left,
+.el-tabs--right .el-tabs__nav.is-right {
+  background-color: #ffffff !important;
+  border-radius: 8px;
+  float: left;
+  //box-shadow: 0 2px 4px rgba(0, 0, 0, .12), 0 0 6px rgba(0, 0, 0, .04) !important;
+}
+</style>

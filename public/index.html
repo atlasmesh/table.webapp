@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta content="IE=edge" http-equiv="X-UA-Compatible">
+  <meta content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+        name="viewport">
+  <meta
+    name="keywords"
+    content="tduck,tduck官网,后台管理框架,tduck后台管理框架,tduck源码分享,tduck-pro源码,tduck官网,tduck-pro文档,tduck-pro,tduck-pro官网,tduck文档,填鸭表单，填鸭文档，填鸭官网"
+  />
+  <link href="<%= BASE_URL %>favicon.ico" rel="icon">
+  <title><%= htmlWebpackPlugin.options.title %></title>
+  <!--[if lt IE 11]><script>window.location.href='/html/ie.html';</script><![endif]-->
+  <!--百度访问统计-->
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?2177dd1a2b5c03f5d061bd4220be7572";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+  <% for (var i in htmlWebpackPlugin.options.cdn && htmlWebpackPlugin.options.cdn.css) { %>
+  <!-- 使用CDN的CSS文件 -->
+  <link href="<%= htmlWebpackPlugin.options.cdn.css[i] %>" rel="external nofollow preload" as="style">
+  <link href="<%= htmlWebpackPlugin.options.cdn.css[i] %>" rel="external nofollow stylesheet">
+  <% } %>
+  <% for (var i in htmlWebpackPlugin.options.cdn && htmlWebpackPlugin.options.cdn.js) { %>
+  <!-- 使用CDN的JS文件 -->
+  <link href="<%= htmlWebpackPlugin.options.cdn.js[i] %>" rel="external nofollow preload" as="script">
+  <% } %>
+  <% if (htmlWebpackPlugin.options.debugTool == 'ON') { %>
+    <script src="//cdn.bootcdn.net/ajax/libs/eruda/3.0.0/eruda.min.js"></script>
+    <script>eruda.init();</script>
+  <% } %>
+</head>
+<body>
+<noscript>
+  <strong>We're sorry but <%= htmlWebpackPlugin.options.title %> doesn't work properly without JavaScript enabled.
+    Please enable it to continue.</strong>
+</noscript>
+<div id="app">
+</div>
+</body>
+</html>
+

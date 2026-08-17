@@ -1,0 +1,29 @@
+/* 定义初始颜色
+------------------------------- */
+$--color-primary: #1890ff !default;
+$--color-whites: #ffffff !default;
+$--color-blacks: #222 !default;
+$--color-bg: #f8f8f8 !default;
+$--bg-menuBar: rgb(47, 47, 47);
+$--bg-menuBarColor: #eaeaea;
+$--bg-topBar: #ffffff;
+$--bg-topBarColor: rgb(0, 21, 41);
+$--bg-columnsMenuBar: rgb(69, 118, 210);
+$--bg-columnsMenuBarColor: #e6e6e6;
+
+/* 赋值给:root
+------------------------------- */
+:root {
+  --color-primary: #{$--color-primary};
+  --color-whites: #{$--color-whites};
+  --color-blacks: #{$--color-blacks};
+  --color-bg: #{$--color-bg};
+  --bg-menuBar: #{$--bg-menuBar};
+  --bg-menuBarColor: #{$--bg-menuBarColor};
+  --bg-topBar: #{$--bg-topBar};
+  --bg-topBarColor: #{$--bg-topBarColor};
+  --bg-columnsMenuBar: #{$--bg-columnsMenuBar};
+  --bg-columnsMenuBarColor: #{$--bg-columnsMenuBarColor};
+  --form-theme-color: #{$--color-primary};
+  --form-theme-hover-color: #1890FF4D;
+}

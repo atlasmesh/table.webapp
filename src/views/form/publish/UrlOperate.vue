@@ -25,7 +25,7 @@
           </el-button>
           <el-button icon="el-icon-s-promotion" type="primary" @click="handleOpen"> 打开</el-button>
           <el-popover v-if="qrCodeMode === 'popover'" placement="right" trigger="click" width="100">
-            <vue-qr v-if="linkUrl" :callback="qrCodeGenSuccess" :size="130" :text="linkUrl" />
+            <static-qr-code v-if="linkUrl" :callback="qrCodeGenSuccess" :size="130" :text="linkUrl" />
             <el-link
               :underline="false"
               class="text-center width-full"
@@ -42,7 +42,7 @@
         </el-button-group>
       </el-col>
       <div v-if="qrCodeMode === 'download'" class="qrcode-wrap">
-        <vue-qr v-if="linkUrl" :callback="qrCodeGenSuccess" :size="194" :text="linkUrl" />
+        <static-qr-code v-if="linkUrl" :callback="qrCodeGenSuccess" :size="194" :text="linkUrl" />
         <el-link class="link" size="mini" type="primary" @click="handleDownloadQrCode"> 保存二维码</el-link>
       </div>
     </el-row>
@@ -50,12 +50,12 @@
 </template>
 
 <script>
-import VueQr from 'vue-qr'
+import StaticQrCode from '@/components/StaticQrCode'
 
 export default {
   name: 'UrlOperate',
   components: {
-    VueQr
+    StaticQrCode
   },
   props: {
     // 链接地址

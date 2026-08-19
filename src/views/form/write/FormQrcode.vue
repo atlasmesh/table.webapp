@@ -1,15 +1,17 @@
 <template>
   <div class="qrcode-box">
-    <vue-qr v-if="codeUrl" :text="codeUrl" style="height: 100px; width: 100px" />
+    <static-qr-code v-if="codeUrl" :text="codeUrl" style="height: 100px; width: 100px" />
     <div class="qrcode-desc">手机扫码查看</div>
   </div>
 </template>
 
 <script>
+import StaticQrCode from '@/components/StaticQrCode'
+
 export default {
   name: 'FormQrcode',
   components: {
-    'vue-qr': (resolve) => require(['vue-qr/src/packages/vue-qr'], resolve)
+    StaticQrCode
   },
   data() {
     return {

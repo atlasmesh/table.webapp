@@ -1,8 +1,8 @@
 import { eventBus } from '@/utils/eventBus'
+import request from '@/api/index'
 
 let wsConn = null
 let lockReconnect = false
-let wsUrl = null
 let heartCheck = {
   //心跳检测,每20s心跳一次
   timeout: 20000,
@@ -29,11 +29,26 @@ let heartCheck = {
 /**
  * 获取ws连接地址
  */
-export function getConnUrl(userId) {
+export function getConnUrl(ticket) {
   const { protocol, host } = location
   let wsBaseUrl = process.env.VUE_APP_API_ROOT
-  const url = `${protocol === 'https:' ? 'wss' : 'ws'}:/${host}${wsBaseUrl}/websocket?token=${userId}`
+  const url = `${protocol === 'https:' ? 'wss' : 'ws'}://${host}${wsBaseUrl}/websocket?ticket=${encodeURIComponent(
+    ticket
+  )}`
   return url
+}
+
+function requestConnection() {
+  return request({ url: '/websocket-ticket', method: 'post' }).then((response) => {
+    initWebSocket(getConnUrl(response.data))
+  })
+}
+
+export function connectWebSocket() {
+  return requestConnection().catch((error) => {
+    reconnect()
+    return Promise.reject(error)
+  })
 }
 
 /**
@@ -42,13 +57,11 @@ export function getConnUrl(userId) {
 export function initWebSocket(url) {
   // WebSocket与普通的请求所用协议有所不同，ws等同于http，wss等同于https
   // var url = window._CONFIG['domianURL'].replace("https://", "wss://").replace("http://", "ws://") + "/websocket/" + userId
-  console.log(url)
   wsConn = new WebSocket(url)
   wsConn.onopen = websocketOnopen
   wsConn.onerror = websocketOnerror
   wsConn.onmessage = websocketOnmessage
   wsConn.onclose = websocketOnclose
-  wsUrl = url
 }
 
 function websocketOnopen() {
@@ -92,9 +105,15 @@ function reconnect() {
   if (lockReconnect) return
   lockReconnect = true
   //没连接上会一直重连，设置延迟避免请求过多
-  setTimeout(function () {
+  const attempt = function () {
     console.info('尝试重连...')
-    initWebSocket(wsUrl)
-    lockReconnect = false
-  }, 5000)
+    requestConnection()
+      .then(() => {
+        lockReconnect = false
+      })
+      .catch(() => {
+        setTimeout(attempt, 5000)
+      })
+  }
+  setTimeout(attempt, 5000)
 }

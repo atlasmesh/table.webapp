@@ -28,7 +28,7 @@
       <div v-html="resultData.confirmationCodeInfo.descText"></div>
       <div v-if="resultData.confirmationCodeInfo.type === 'QR_CODE'" class="mt10 flex-center">
         <!--      二维码吗-->
-        <vue-qr :margin="0" :size="150" :text="getCodeJson(resultData.confirmationCodeInfo.code)" />
+        <static-qr-code :margin="0" :size="150" :text="getCodeJson(resultData.confirmationCodeInfo.code)" />
       </div>
       <svg v-else id="barcode"></svg>
       <div
@@ -45,11 +45,12 @@
 <script>
 import { jumpUrl, logicJumpResult } from '@/views/form/write/SubmitJump'
 import JsBarcode from 'jsbarcode'
+import StaticQrCode from '@/components/StaticQrCode'
 
 export default {
   name: 'SubmitResult',
   components: {
-    'vue-qr': (resolve) => require(['vue-qr/src/packages/vue-qr'], resolve)
+    StaticQrCode
   },
   props: {
     // 返回的数据

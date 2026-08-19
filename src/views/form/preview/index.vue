@@ -32,7 +32,7 @@
           <p style="font-weight: bold; font-size: 16px">手机扫码预览</p>
           <p class="tips-text">* 预览仅查看效果，无法提交数据</p>
           <p>
-            <vue-qr
+            <static-qr-code
               v-if="mobilePreviewUrl && previewQrcode"
               :size="134"
               style="border-radius: 10px"
@@ -47,14 +47,14 @@
 
 <script>
 import BizProjectForm from '@/formgen/src/components/BizProjectForm'
-import VueQr from 'vue-qr'
+import StaticQrCode from '@/components/StaticQrCode'
 import mixin from '../TduckFormMixin'
 
 export default {
   name: 'PreView',
   components: {
     BizProjectForm,
-    VueQr
+    StaticQrCode
   },
   mixins: [mixin],
   props: {

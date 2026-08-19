@@ -14,6 +14,10 @@ const request = axios.create({
 request.interceptors.request.use(
   (config) => {
     const { headers } = config
+    const tenantCode = localStorage.getItem('TENANT_CODE') || process.env['VUE_APP_TENANT_CODE']
+    if (tenantCode && tenantCode !== 'undefined' && tenantCode !== 'null') {
+      headers['X-Tenant-Code'] = tenantCode
+    }
     // 动态baseURL
     const baseUrl = getBaseUrl()
     config.url = baseUrl + config.url

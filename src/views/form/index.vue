@@ -62,7 +62,7 @@ import PreView from '@/views/form/preview'
 import TemplateCreate from '@/views/project/template/create'
 import { getProjectRequest } from '../../api/project/form'
 import { publishFormRequest } from '@/api/project/publish'
-import { getConnUrl, initWebSocket } from '@/utils/webscoket'
+import { connectWebSocket } from '@/utils/webscoket'
 
 export default {
   name: 'NewIndex',
@@ -141,7 +141,7 @@ export default {
     }
     // 初始化ws连接
     // 拼接ws地址
-    initWebSocket(getConnUrl(this.$store.state.user.userId))
+    connectWebSocket().catch(() => {})
     // 监听ws消息
     this.bus.$on('sysMsgNotice', (res) => {
       try {

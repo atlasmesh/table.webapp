@@ -23,6 +23,10 @@ const request = axios.create({
 // request拦截器
 request.interceptors.request.use(
   (config) => {
+    const tenantCode = localStorage.getItem('TENANT_CODE') || process.env['VUE_APP_TENANT_CODE']
+    if (tenantCode && tenantCode !== 'undefined' && tenantCode !== 'null') {
+      config.headers['X-Tenant-Code'] = tenantCode
+    }
     let token = getToken()
     if (token) {
       config.headers['Authorization'] = 'Bearer ' + token // 让每个请求携带自定义token 请根据实际情况自行修改

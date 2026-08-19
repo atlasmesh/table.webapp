@@ -7,7 +7,7 @@
         </div>
         <div>{{ payParams.goodsDesc }}</div>
         <h2 class="text-danger">￥{{ payParams.totalPrice }}</h2>
-        <vue-qr v-if="payParams.codeUrl" :text="payParams.codeUrl" />
+        <static-qr-code v-if="payParams.codeUrl" :text="payParams.codeUrl" />
       </div>
       <span slot="footer" class="dialog-footer">
         <el-button @click="dialogVisible = false">取 消</el-button>
@@ -39,11 +39,12 @@ import 'vant/lib/dialog/style'
 import { getFormData, removeFormData, saveFormData } from '../../../formgen/src/utils/db'
 import { getQueryString } from '../../../utils'
 import loadWXJs from '@/utils/loadWxSdk'
+import StaticQrCode from '@/components/StaticQrCode'
 
 export default {
   name: 'GoodsPay',
   components: {
-    'vue-qr': (resolve) => require(['vue-qr/src/packages/vue-qr'], resolve),
+    StaticQrCode,
     [Popup.name]: Popup,
     [SubmitBar.name]: SubmitBar
   },

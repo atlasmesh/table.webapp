@@ -7,7 +7,7 @@
 
 <script>
 import { Local } from '@/utils/storage.js'
-import { getConnUrl, initWebSocket } from '@/utils/webscoket.js'
+import { connectWebSocket } from '@/utils/webscoket.js'
 
 export default {
   name: 'Layout',
@@ -27,7 +27,7 @@ export default {
     this.onLayoutResize()
     window.addEventListener('resize', this.onLayoutResize)
     // 拼接ws地址
-    initWebSocket(getConnUrl(this.$store.state.user.userId))
+    connectWebSocket().catch(() => {})
   },
   methods: {
     // 窗口大小改变时(适配移动端)

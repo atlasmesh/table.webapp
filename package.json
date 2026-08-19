@@ -8,6 +8,9 @@
     "build-dev": "vue-cli-service build --mode development --dest dist-dev",
     "preview": "node build/index.js --preview",
     "build": "vue-cli-service build",
+    "worker:dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:dry": "wrangler deploy --dry-run",
     "lint": "vue-cli-service lint",
     "svgo": "svgo -f src/assets/icons",
     "report": "vue-cli-service build --report"
@@ -75,7 +78,8 @@
     "sass": "^1.97.3",
     "sass-loader": "^13.3.3",
     "sass-resources-loader": "^2.1.1",
-    "svg-sprite-loader": "^5.0.0"
+    "svg-sprite-loader": "^5.0.0",
+    "wrangler": "^4.124.0"
   },
   "overrides": {
     "fsevents": "2.3.3"

@@ -2,6 +2,8 @@
 node_modules
 /dist
 /dist-dev
+/.wrangler
+/worker-configuration.d.ts
 /src/assets/sprites/*.*
 !/src/assets/sprites/.gitkeep
 
@@ -14,7 +16,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 yarn.lock
-package-lock.json
 
 # Editor directories and files
 .idea

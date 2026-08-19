@@ -83,7 +83,6 @@ export default {
       themeConfigPrev.globalLogo = logoImg
       themeConfigPrev.copyright = globalConfigInfo.copyright
       themeConfigPrev.backgroundImage = globalConfigInfo.backgroundImage
-      console.log(themeConfigPrev)
       return themeConfigPrev
     }
   }

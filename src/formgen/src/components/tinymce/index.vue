@@ -79,7 +79,6 @@ export default {
       plugins,
       inline: this.inline,
       toolbar: finalToolbar,
-      toolbar_drawer: 'sliding',
       entity_encoding: 'row', // 所有字符都将以非实体形式保存，避免出现部分符号变成 html 编码
       toolbar_mode: 'sliding',
       height: 200,

@@ -32,7 +32,7 @@
               :sm="4"
               :md="3"
               :lg="3"
-              v-for="(tr, index) in timeRangeList"
+              v-for="tr in timeRangeList"
               :key="tr.text"
               @click.native="onClickTimeRange(tr)"
             >
@@ -100,6 +100,10 @@ export default {
     }
   },
   created: function () {
+    if (this.dateRange && this.dateRange.length === 2) {
+      this.minDate = dayjs(this.dateRange[0])
+      this.maxDate = dayjs(this.dateRange[1])
+    }
     // 默认值
     if (this.value) {
       let arr = this.value.split(' ')
@@ -108,10 +112,6 @@ export default {
       this.getDayArr(this.currentDate)
     } else {
       this.getDayArr(dayjs())
-    }
-    if (this.dateRange) {
-      this.minDate = dayjs(this.dateRange[0])
-      this.maxDate = dayjs(this.dateRange[1])
     }
   },
   methods: {
@@ -160,15 +160,15 @@ export default {
       return true
     },
     isDisabled(d) {
-      if (this.chosenDayOfWeek && this.chosenDayOfWeek.length) {
-        return this.chosenDayOfWeek.includes(d.day())
-      }
-      if (this.minDate && this.maxDate) {
-        return d.isSameOrBefore(this.maxDate, 'D') && d.isSameOrAfter(this.minDate, 'D')
-      }
-      return true
+      if (!d || !d.isValid()) return false
+      const weekdayOpen = !this.chosenDayOfWeek || this.chosenDayOfWeek.includes(d.day())
+      const withinRange =
+        !this.minDate || !this.maxDate || (d.isSameOrBefore(this.maxDate, 'D') && d.isSameOrAfter(this.minDate, 'D'))
+      return weekdayOpen && withinRange
     },
     timeIsDisabled(t) {
+      const slot = this.timeRangeList.find((item) => item.text === t)
+      if (!slot || slot.disabled || !this.currentDate || !this.isDisabled(dayjs(this.currentDate))) return true
       // 截取-后面的时间 判断是否超过了现在的时间
       let nowTime = new Date()
       let time = new Date(dayjs(this.currentDate).format('YYYY/MM/DD ') + t.split('-')[1] + ':00')

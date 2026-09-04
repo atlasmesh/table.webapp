@@ -429,6 +429,7 @@ export default {
     },
     submitForm(data) {
       createFormResultRequest({
+        managed: true,
         completeTime: 0,
         formKey: this.formConfig.formKey,
         submitOs: '',
@@ -437,13 +438,15 @@ export default {
         wxUserInfo: null,
         wxOpenId: '',
         originalData: data.formModel
-      }).then(() => {
-        setTimeout(() => {
-          this.$refs.baseTable.getXGrid().commitProxy('reload')
-        }, 1000)
-        this.addDialogVisible = false
-        this.msgSuccess('添加成功')
       })
+        .then(() => {
+          setTimeout(() => {
+            this.$refs.baseTable.getXGrid().commitProxy('reload')
+          }, 1000)
+          this.addDialogVisible = false
+          this.msgSuccess('添加成功')
+        })
+        .catch(() => {})
     }
   }
 }

@@ -1,5 +1,6 @@
 <template>
   <div>
+    <el-alert v-if="paymentMessage" :title="paymentMessage" type="info" :closable="false" />
     <el-dialog v-if="!isMobile" title="支付" :visible.sync="dialogVisible" width="30%">
       <div style="text-align: center">
         <div class="text-danger" style="font-size: 12px; margin-bottom: 10px">
@@ -10,7 +11,7 @@
         <static-qr-code v-if="payParams.codeUrl" :text="payParams.codeUrl" />
       </div>
       <span slot="footer" class="dialog-footer">
-        <el-button @click="dialogVisible = false">取 消</el-button>
+        <el-button @click="dialogVisible = false">收起（订单仍有效）</el-button>
       </span>
     </el-dialog>
     <!-- 移动端/-->
@@ -30,13 +31,14 @@
 
 <script>
 import { isMobile } from '../../../formgen/src/utils'
-import { request } from '../../../formgen/src/api/request'
+import { createPayment, currentPayment, paymentStatus } from '@/api/project/payment'
+import { serialPoll } from '@/utils/payment-session'
 import { isWxEnv } from './wx'
-import { Dialog, Popup, SubmitBar } from 'vant'
+import { Popup, SubmitBar } from 'vant'
 import 'vant/lib/popup/style'
 import 'vant/lib/submit-bar/style'
 import 'vant/lib/dialog/style'
-import { getFormData, removeFormData, saveFormData } from '../../../formgen/src/utils/db'
+import { removeFormData, saveFormData } from '../../../formgen/src/utils/db'
 import { getQueryString } from '../../../utils'
 import loadWXJs from '@/utils/loadWxSdk'
 import StaticQrCode from '@/components/StaticQrCode'
@@ -60,7 +62,10 @@ export default {
       },
       isMobile: isMobile(),
       //交易id
-      transactionId: '',
+      checkoutBusy: false,
+      alive: true,
+      recovered: false,
+      paymentMessage: '',
       payStatusTimer: null,
       // 临时存储 做个标记
       tempFormModel: {},
@@ -68,28 +73,22 @@ export default {
     }
   },
   created() {
-    let source = this.$route.query.source
-    this.randKey = this.$route.query.randKey
-    this.formKey = this.$route.params.key
-    this.tempFormModel = { formModel: getFormData(this.formKey) }
-    // 微信内jsapi支付需要先获取openid
-    if (source === 'pay' && this.isMobile && getFormData(this.formKey)) {
-      Dialog.confirm({
-        title: '提示',
-        confirmButtonText: '完成',
-        cancelButtonText: '放弃',
-        message: '您的微信支付是否已经完成？'
-      })
-        .then(() => {
-          this.openIntervalQueryPayStatus()
-        })
-        .catch(() => {
-          // on cancel
-        })
+    this.formKey = this.$route.query.key || this.$route.params.key
+    try {
+      const order = currentPayment(this.formKey)
+      if (order && !['COMPLETED', 'CLOSED'].includes(order.state)) {
+        this.randKey = order.orderNo
+        this.recovered = true
+        this.openIntervalQueryPayStatus()
+      }
+    } catch (error) {
+      this.$message.error(error.message)
     }
   },
-  destroyed() {
-    clearInterval(this.payStatusTimer)
+  beforeDestroy() {
+    this.alive = false
+    if (this.payStatusTimer) this.payStatusTimer()
+    document.removeEventListener('WeixinJSBridgeReady', this.onBridgeReady)
   },
   methods: {
     /**
@@ -114,93 +113,102 @@ export default {
       }
     },
     openPay(submitFormData, formKey) {
-      if (this.transactionId) {
-        this.transactionId = ''
-        return false
-      }
-      // 随机5位数字 生成随机Id
-      this.randKey = this.getOrderNoRandKey()
-      const formModel = submitFormData.originalData
-      let payComs = []
-      Object.keys(formModel).forEach((key) => {
-        if (key.indexOf('goods_select') > -1) {
-          if (formModel[key] && Object.keys(formModel[key]).length !== 0) {
-            // formModel[key] 是个对象 里面是商品的id和数量 {id001: 1, id002: 1} value加起来必须大于0
-            // 累加对象的value  {id001: 1, id002: 1}
-            let total = Object.keys(formModel[key]).reduce((total, gKey) => {
-              return total + formModel[key][gKey]
-            }, 0)
-            if (total) {
-              payComs.push({ key: key, value: formModel[key] })
-            }
-          }
-        }
-      })
-      // 微信公众号的openId
-      let openId = this.$parent.wxUserInfo ? this.$parent.wxUserInfo.openid : ''
-      if (payComs.length !== 0) {
-        this.tempFormModel = submitFormData.originalData
-        this.tempFormModel.payRandKey = this.randKey
-        request
-          .post('/form/ext/createGoodsPay', {
-            formKey: formKey,
-            randKey: this.randKey,
-            isMobile: isMobile(),
-            isMiniAppWebview: this.$parent.isMiniAppWebview,
-            openId: openId,
-            goodsList: payComs,
-            extData: submitFormData
-          })
-          .then((res) => {
-            this.payParams = res.data
-            if (!this.isMobile) {
-              this.openIntervalQueryPayStatus()
-            }
-          })
-          .catch((err) => {
-            this.dialogVisible = false
-          })
-        this.dialogVisible = true
+      const goodsList = Object.keys(submitFormData.originalData || {})
+        .filter(
+          (key) =>
+            key.includes('goods_select') &&
+            Object.values(submitFormData.originalData[key] || {}).some((value) => Number(value) > 0)
+        )
+        .map((key) => ({ key, value: submitFormData.originalData[key] }))
+      let pending
+      try {
+        pending = currentPayment(formKey)
+      } catch (error) {
+        this.$message.error(error.message)
         return true
       }
-      return false
-    },
-    /**
-     * 开启定时查询支付状态
-     */
-    openIntervalQueryPayStatus() {
-      this.queryPayStatus()
-      let that = this
-      if (this.payStatusTimer) {
-        return
+      if (!goodsList.length) {
+        if (pending && pending.state !== 'CLOSED') {
+          this.$message.warning('请先核对原支付订单')
+          return true
+        }
+        return false
       }
-      this.payStatusTimer = setInterval(() => {
-        that.queryPayStatus()
-      }, 3000)
+      if (this.checkoutBusy) return true
+      this.formKey = formKey
+      this.tempFormModel = submitFormData.originalData
+      this.checkoutBusy = true
+      this.paymentMessage = '正在确认订单，请勿重复付款'
+      createPayment({
+        formKey,
+        goodsList,
+        extData: submitFormData,
+        isMobile: this.isMobile,
+        isMiniAppWebview: Boolean(this.$parent.isMiniAppWebview),
+        openId: this.$parent.wxUserInfo ? this.$parent.wxUserInfo.openid : ''
+      })
+        .then((status) => {
+          if (this.alive) {
+            this.acceptStatus(status)
+            if (status.state === 'READY') this.dialogVisible = true
+          }
+        })
+        .catch((error) => {
+          if (this.alive)
+            this.$message.error(
+              (error.response && error.response.data && error.response.data.msg) ||
+                error.message ||
+                '下单结果未确认，请勿重复付款'
+            )
+        })
+        .finally(() => {
+          this.checkoutBusy = false
+          if (this.alive) this.openIntervalQueryPayStatus()
+        })
+      return true
     },
-    queryPayStatus() {
-      request
-        .get('/form/ext/queryPayStatus', {
-          params: {
-            randKey: this.randKey
-          }
-        })
-        .then((res) => {
-          if (res.data) {
-            this.transactionId = res.data
-            this.$message({
-              message: '支付成功',
-              type: 'success'
-            })
-            this.dialogVisible = false
-            removeFormData(this.formKey)
-            clearInterval(this.payStatusTimer)
-            this.$emit('paySuccess', res.data)
-          }
-        })
+    acceptStatus(status) {
+      if (!status) return false
+      const previousState = this.payParams.state
+      this.randKey = status.orderNo
+      this.payParams = status
+      this.paymentMessage =
+        status.message ||
+        {
+          PAID_PENDING: '已付款，正在保存表单，请勿再次付款',
+          CREATE_UNKNOWN: '下单结果待确认，请勿创建新订单',
+          CREATING: '正在创建订单',
+          CLOSED: '订单已关闭，可以重新提交'
+        }[status.state] ||
+        ''
+      if (status.state === 'COMPLETED' && status.receipt && status.receipt.id) {
+        this.dialogVisible = false
+        try {
+          removeFormData(this.formKey)
+        } catch (_) {
+          /* server receipt is authoritative */
+        }
+        this.$emit('paySuccess', status.receipt, this.recovered)
+        return false
+      }
+      if (status.state !== 'READY') this.dialogVisible = false
+      else if (previousState !== 'READY') this.dialogVisible = true
+      return !['REQUIRES_ACTION', 'CLOSED', 'COMPLETED'].includes(status.state)
+    },
+    openIntervalQueryPayStatus() {
+      if (this.payStatusTimer || !this.alive) return
+      this.payStatusTimer = serialPoll(
+        () => paymentStatus(this.formKey),
+        (status) => {
+          const keep = this.acceptStatus(status)
+          if (!keep) this.payStatusTimer = null
+          return keep
+        }
+      )
     },
     // 移动端支付
     jumpMWebPay() {
+      if (this.payParams.state !== 'READY') return
       // 在微信小程序里面 回掉小程序发起支付
       if (this.$parent.isMiniAppWebview) {
         this.handleWxMiniAppPay()
@@ -268,19 +276,6 @@ export default {
           }
         }
       )
-    },
-    /**
-     *  获取随机订单号
-     */
-    getOrderNoRandKey() {
-      const now = new Date()
-      const year = now.getFullYear()
-      const month = now.getMonth() + 1
-      const day = now.getDate()
-      const hours = now.getHours()
-      const minutes = now.getMinutes()
-      const seconds = now.getSeconds()
-      return `${year}${month}${day}${hours}${minutes}${seconds}` + Math.floor(Math.random() * 90000) + 10000
     }
   }
 }

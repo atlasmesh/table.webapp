@@ -6,12 +6,7 @@
         <el-button style="float: right" type="primary" @click="goBack"> 返回 </el-button>
       </div>
       <!--初始化流程加载表单信息-->
-      <biz-project-form
-        v-if="formConf.formKey"
-        :key="new Date().getTime()"
-        :form-config="formConf"
-        @submit="submitForm"
-      />
+      <biz-project-form v-if="formConf.formKey" :key="formConf.formKey" :form-config="formConf" @submit="submitForm" />
     </el-card>
   </div>
 </template>
@@ -70,10 +65,12 @@ export default {
           params: {
             deploymentId: this.$route.query.deployId
           }
-        }).then(() => {
-          this.msgSuccess('提交成功')
-          this.goBack()
         })
+          .then(() => {
+            this.msgSuccess('提交成功')
+            this.goBack()
+          })
+          .catch(() => {})
       }
     }
   }

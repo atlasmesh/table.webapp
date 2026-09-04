@@ -34,6 +34,7 @@
 import mixin from '../mixin'
 import ReserveTimeRange from './ReserveTimeRange'
 import { getRequest } from '../../../api/baseRequest'
+import { remainingQuota } from '../../../utils/resource-quota'
 
 export default {
   name: 'TReserveTimeRange',
@@ -75,17 +76,11 @@ export default {
         if (this.projectDateRangeCount[pro.id] && this.projectDateRangeCount[pro.id][item.timeRange.join('-')]) {
           count = this.projectDateRangeCount[pro.id][item.timeRange.join('-')]
         }
-        let remain = null
-        if (item.value) {
-          if (count) {
-            remain = item.value - count
-          } else {
-            remain = item.value
-          }
-        }
+        const remain = remainingQuota(item.value, count)
         return {
           text: item.timeRange.join('-'),
-          status: remain !== null ? `余${remain}` : '充足'
+          status: remain !== null ? `余${remain}` : '充足',
+          disabled: remain === 0
         }
       })
     },

@@ -1,11 +1,13 @@
 import { getRequest } from '../../../api/baseRequest'
+import { remainingQuota, isQuotaEmpty } from '../../../utils/resource-quota'
 
 export default {
   props: {},
   data() {
     return {
       // 使用名额 key 为选项的value 值是为使用了的名额
-      usedQuotaMap: {}
+      usedQuotaMap: {},
+      quotaLoadError: false
     }
   },
   watch: {},
@@ -22,19 +24,32 @@ export default {
   },
   methods: {
     getOptionUsedQuota() {
-      getRequest('/form/ext/getOptionUsedQuota', {
+      const formItemId = this.item.formItemId || this.item.vModel || this.item.config.formId
+      if (!formItemId) return Promise.resolve()
+      return getRequest('/form/ext/getOptionUsedQuota', {
         formKey: this.$route.params.key || this.$route.query.key,
-        formItemId: this.item.formItemId
-      }).then((res) => {
-        this.usedQuotaMap = res.data
+        formItemId
       })
+        .then((res) => {
+          this.usedQuotaMap = res.data || {}
+          this.quotaLoadError = false
+        })
+        .catch(() => {
+          this.quotaLoadError = true
+          this.$message.error('名额加载失败，请刷新后重试')
+        })
     }, // 获取剩余名额
     getSurplusQuota(option) {
-      let usedQuota = this.usedQuotaMap[option.value] || 0
-      return option.quotaSetting > usedQuota ? option.quotaSetting - usedQuota : 0
+      return remainingQuota(option.quotaSetting, this.usedQuotaMap[option.value])
+    },
+    isQuotaEmpty(option) {
+      return (
+        (this.quotaLoadError && typeof option.quotaSetting === 'number') ||
+        isQuotaEmpty(option.quotaSetting, this.usedQuotaMap[option.value])
+      )
     }, // 是否显示名额
     isHideQuota(option) {
-      return this.item.config.hideQuota && this.getSurplusQuota(option) <= 0
+      return this.item.config.hideQuota && this.isQuotaEmpty(option)
     },
     // 显示名额
     showQuota(option) {

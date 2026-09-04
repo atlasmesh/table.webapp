@@ -23,8 +23,8 @@
       />
       <form-qrcode />
       <!--    商品支付-->
-      <goods-pay ref="goodsPay" @paySuccess="handlePaymentSuccess" />
     </div>
+    <goods-pay v-if="paymentRecoveryReady && writeStatus !== 2" ref="goodsPay" @paySuccess="handlePaymentSuccess" />
     <div v-cloak v-if="writeStatus == 2" class="title-icon-view">
       <submit-result
         v-if="writeStatus == 2"
@@ -33,6 +33,7 @@
         :result-data="submitResult"
         :setting-config="userFormSetting"
       />
+      <el-button class="mt20" @click="startAnotherSubmission">再填一份</el-button>
     </div>
   </div>
 </template>
@@ -40,6 +41,9 @@
 <script>
 import BizProjectForm from '@/formgen/src/components/BizProjectForm'
 import GoodsPay from './GoodsPay'
+import { recoverSubmission, resetCompletedSubmission } from '@/api/project/submission'
+import { currentPayment, paymentStatus, resetCompletedPayment } from '@/api/project/payment'
+import { submissionActivity } from '@/utils/submission-activity'
 import { getTempFormData, removeFormData, removeTempFormData, saveTempFormData } from '@/formgen/src/utils/db'
 import TduckFormMixin from '../TduckFormMixin'
 import ExpandMixin from './ExpandMixin'
@@ -76,6 +80,8 @@ export default {
   },
   data() {
     return {
+      submissionPending: false,
+      paymentRecoveryReady: false,
       formKey: '',
       writePassword: '',
       inActiveTime: 0,
@@ -110,17 +116,48 @@ export default {
   },
   async created() {
     this.formKey = this.$route.query.key || this.$route.params.key
-    let callbackRes = await this.handleCallBack()
-    if (callbackRes.data) {
-      return
+    try {
+      const payment = currentPayment(this.formKey)
+      if (payment) {
+        try {
+          const status = await paymentStatus(this.formKey)
+          if (status && status.state === 'COMPLETED' && status.receipt && status.receipt.id) {
+            await this.queryProjectSetting()
+            this.handleSubmitSuccess(status.receipt, {}, false)
+            return
+          }
+        } catch (_) {
+          /* keep original payment for polling and same-order retry */
+        }
+      }
+      this.paymentRecoveryReady = true
+      const recovered = await recoverSubmission(this.formKey, this.writeType === 1)
+      if (recovered) {
+        await this.queryProjectSetting()
+        this.submitFormData.originalData = {}
+        this.handleSubmitSuccess(recovered, {}, false)
+        return
+      }
+      if (this.$route.query.backType == 1) {
+        await this.queryProjectSetting()
+        // Do not persist the form password across the external face-verification redirect.
+        if (this.userFormSetting.passwordWriteStatus && !this.writePassword) return
+      }
+      let callbackRes = await this.handleCallBack()
+      if (callbackRes) {
+        return
+      }
+      // 检查是否能进入填写
+      this.queryProjectSettingStatus()
+      // 查询相关设置 检查是否能打开等
+      let settingRes = await this.queryProjectSetting()
+      // 非微信环境不加载微信相关 加快访问速度
+      this.handleSettingWxConfig(settingRes.data)
+      viewFormResultRequest(this.formKey).then(() => {})
+    } catch (error) {
+      this.writeStatus = 0
+      this.writeNotStartPrompt = error.message || '加载失败，请刷新后重试'
     }
-    // 检查是否能进入填写
-    this.queryProjectSettingStatus()
-    // 查询相关设置 检查是否能打开等
-    let settingRes = await this.queryProjectSetting()
-    // 非微信环境不加载微信相关 加快访问速度
-    this.handleSettingWxConfig(settingRes.data)
-    viewFormResultRequest(this.formKey).then(() => {})
   },
   methods: {
     queryProjectSettingStatus() {
@@ -171,46 +208,79 @@ export default {
       checkWritePwdRequest({
         formKey: this.formKey,
         password: this.writePassword
-      }).then((res) => {
-        this.writeStatus = 1
       })
+        .then(async () => {
+          if (!(await this.handleCallBack())) this.writeStatus = 1
+        })
+        .catch(() => {})
     },
     handleFormLoadCompleted() {
       // 初始化支付 获取OpenId
-      this.$refs.goodsPay.wxJsApiPay()
+      if (this.$refs.goodsPay) this.$refs.goodsPay.wxJsApiPay()
     },
-    handlePaymentSuccess(resData) {
-      this.handleSubmitSuccess(resData || {})
+    handlePaymentSuccess(resData, recovered = false) {
+      this.handleSubmitSuccess(resData || {}, {}, !recovered)
     },
     async submitForm(data) {
-      // 完成时间
-      this.submitFormData.completeTime = document.getElementById('inActiveTime').innerText
-      this.submitFormData.wxUserInfo = this.wxUserInfo
-      this.submitFormData.wxOpenId = this.wxUserInfo ? this.wxUserInfo.openid : ''
-      this.submitFormData.originalData = data.formModel
-      this.submitFormData.formKey = data.formKey || this.formKey
-      this.submitFormData.formId = data.formId
-      this.submitFormData.formType = this.$refs.bizProjectForm.formConf.formType
-      const beforeCheck = await this.handleSubmitBefore(data)
-      if (!beforeCheck) {
-        return
+      if (this.submissionPending) return
+      this.submissionPending = true
+      submissionActivity.active++
+      try {
+        data = JSON.parse(JSON.stringify(data))
+        // 完成时间
+        this.submitFormData = { ...this.submitFormData, writePassword: this.writePassword }
+        const timer = document.getElementById('inActiveTime')
+        this.submitFormData.completeTime = timer ? Number(timer.innerText) || 0 : 0
+        this.submitFormData.wxUserInfo = this.wxUserInfo
+        this.submitFormData.wxOpenId = this.wxUserInfo ? this.wxUserInfo.openid : ''
+        this.submitFormData.originalData = data.formModel
+        this.submitFormData.formKey = data.formKey || this.formKey
+        this.submitFormData.formId = data.formId
+        this.submitFormData.formType = this.$refs.bizProjectForm.formConf.formType
+        const beforeCheck = await this.handleSubmitBefore(data)
+        if (!beforeCheck) {
+          return
+        }
+        let res = null
+        if (this.writeType === 1) {
+          res = await publicCreateFormResultRequest(this.submitFormData)
+        } else {
+          res = await createFormResultRequest(this.submitFormData)
+        }
+        this.handleSubmitSuccess(res.data, data.formModel)
+      } catch (_) {
+        // The request layer displays the error; preserve the attempt for retry.
+      } finally {
+        this.submissionPending = false
+        submissionActivity.active--
       }
-      let res = null
-      if (this.writeType === 1) {
-        res = await publicCreateFormResultRequest(this.submitFormData)
-      } else {
-        res = await createFormResultRequest(this.submitFormData)
-      }
-      this.handleSubmitSuccess(res.data, data.formModel)
     },
     // 提交成功后处理
-    handleSubmitSuccess(resData, submitData = {}) {
+    handleSubmitSuccess(resData, submitData = {}, recordLocalCount = true) {
+      if (this.writeStatus === 2 && this.submitResult.id && this.submitResult.id === resData.id) return
       this.submitResult = resData
-      // 删除临时缓存数据
-      removeFormData(this.formKey)
-      // 如果开启了设备填写次数限制 则保存记录
-      saveWriteCount(this.formKey)
       this.writeStatus = 2
+      // 删除临时缓存数据
+      try {
+        removeFormData(this.formKey)
+      } catch (_) {
+        /* a committed write remains successful */
+      }
+      // 如果开启了设备填写次数限制 则保存记录
+      if (recordLocalCount) saveWriteCount(this.formKey)
+    },
+    async startAnotherSubmission() {
+      try {
+        resetCompletedSubmission(this.formKey, this.writeType === 1)
+        resetCompletedPayment(this.formKey)
+        this.paymentRecoveryReady = true
+        this.submitFormData.originalData = null
+        this.writeStatus = 1
+        await this.queryProjectSetting()
+        this.queryProjectSettingStatus()
+      } catch (error) {
+        this.$message.error(error.message)
+      }
     },
     // 提交前的出处理 比如支付 人脸验证登
     async handleSubmitBefore(data) {
@@ -237,7 +307,9 @@ export default {
       if (isFaceCheck) {
         const res = await getFaceIdentifyUrl({ url: window.location.href })
         window.location.href = res.data
-        saveTempFormData(this.submitFormData, this.formKey)
+        const pending = { ...this.submitFormData }
+        delete pending.writePassword
+        saveTempFormData(pending, this.formKey)
         return false
       }
       return true
@@ -259,7 +331,7 @@ export default {
             tempData.originalData[key] = faceRes.data
           }
         })
-        let submitRes = await publicCreateFormResultRequest(tempData)
+        let submitRes = await publicCreateFormResultRequest({ ...tempData, writePassword: this.writePassword })
         removeTempFormData(this.formKey)
         this.handleSubmitSuccess(submitRes.data, tempData.originalData)
         return true

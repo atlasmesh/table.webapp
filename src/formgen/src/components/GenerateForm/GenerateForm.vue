@@ -28,7 +28,13 @@
 
         <el-col v-if="formConfCopy.formBtns">
           <el-form-item class="submit-btn-form-item" size="large" style="margin-top: 30px">
-            <el-button class="submit-btn" v-if="showSubmitBtn" type="primary" :loading="btnLoading" @click="submitForm">
+            <el-button
+              class="submit-btn"
+              v-if="showSubmitBtn"
+              type="primary"
+              :loading="btnLoading || submissionActivity.active > 0"
+              @click="submitForm"
+            >
               {{ formConfCopy.theme && formConfCopy.theme.submitBtnText ? formConfCopy.theme.submitBtnText : '提交' }}
             </el-button>
             <el-button v-if="formConfCopy.resetBtn" @click="resetForm"> 重置 </el-button>
@@ -41,6 +47,7 @@
 
 <script>
 import { handleChangeLabel } from './FormItemLabel'
+import { submissionActivity } from '@/utils/submission-activity'
 import _ from 'lodash'
 import '../FormItem/autoRegister.js'
 import { execRemoteAPI } from '../../api/execRemoteAPI'
@@ -86,6 +93,7 @@ export default {
   },
   data() {
     return {
+      submissionActivity,
       // 维护全部字段名和字段的index 避免查找
       fieldIdIndex: {},
       formConfCopy: _.cloneDeep(this.formConf),
@@ -240,8 +248,11 @@ export default {
         })
       })
     },
-    submitForm: throttle(3000, true, function () {
+    submitForm() {
+      if (this.btnLoading || this.submissionActivity.active > 0) return
+      this.btnLoading = true
       this.$refs[this.formConf.formRef].validate((valid) => {
+        this.btnLoading = false
         if (!valid) {
           // 未选中自动高亮
           // if (document.getElementsByClassName('el-FormItem-item__error').length > 0) {
@@ -250,6 +261,7 @@ export default {
           // console.log(valid);
           setTimeout(() => {
             const isError = document.getElementsByClassName('is-error')
+            if (!isError.length) return
             const input = isError[0].querySelector('input')
             if (input) {
               input.focus()
@@ -260,17 +272,10 @@ export default {
           }, 100)
           return false
         }
-        //开始loading 1s后关闭
-        this.btnLoading = true
-        setTimeout(() => {
-          this.btnLoading = false
-        }, 1000)
-        // 触发submit事件
-        console.log(JSON.stringify(this.formModel))
-        this.$emit('submit', { formModel: this.formModel })
+        this.$emit('submit', { formModel: _.cloneDeep(this.formModel) })
         return true
       })
-    }),
+    },
     /**
      *  表单发生值变化
      * @param value 值

@@ -1,12 +1,13 @@
 import request from '@/api/index'
 import { getRequest, postRequest } from '../baseRequest'
+import { submitResult } from './submission'
 
 // 查看表单
 export const viewFormResultRequest = (formKey) => getRequest(`/user/form/data/view/${formKey}`)
 // 保存表单结果数据
-export const createFormResultRequest = (data) => postRequest('/user/form/data/create', data)
+export const createFormResultRequest = (data) => submitResult(data, false)
 // 保存公开表单结果数据
-export const publicCreateFormResultRequest = (data) => postRequest('/user/form/data/public/create', data)
+export const publicCreateFormResultRequest = (data) => submitResult(data, true)
 // 查询数据列表
 export const listFormDataTableRequest = (data) => postRequest('/user/form/data/query', data)
 // 查询数据详情 公开接口

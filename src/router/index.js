@@ -48,6 +48,12 @@ export const staticRoutes = [
         meta: { title: '个人中心', icon: 'icon-gerenzhongxin iconfont' }
       },
       {
+        path: '/membership',
+        component: () => import('@/views/membership/index.vue'),
+        name: 'MembershipCenter',
+        meta: { title: '账号与会员', icon: 'icon-gerenzhongxin iconfont', isHide: true, isKeepAlive: false }
+      },
+      {
         path: '/auth/role/:userId(\\d+)',
         component: (resolve) => require(['@/views/system/user/authRole'], resolve),
         name: 'AuthRole',

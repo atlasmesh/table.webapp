@@ -86,6 +86,7 @@
         <el-dropdown-item command="/user/profile">
           {{ $t('message.user.dropdownPerson') }}
         </el-dropdown-item>
+        <el-dropdown-item command="/membership">账号与会员</el-dropdown-item>
         <el-dropdown-item divided command="logOut">
           {{ $t('message.user.dropdownLogout') }}
         </el-dropdown-item>

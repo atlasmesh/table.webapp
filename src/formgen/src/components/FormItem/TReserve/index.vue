@@ -35,12 +35,13 @@
 import mixin from '../mixin'
 import ReserveCalendar from './ReserveCalendar'
 import { getRequest } from '../../../api/baseRequest'
+import { remainingQuota } from '../../../utils/resource-quota'
 
 let formatDate = (date) => {
   let year = date.getFullYear()
   let month = date.getMonth() + 1
   let day = date.getDate()
-  return `${year}-${month}-${day}`
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
 export default {
@@ -66,13 +67,22 @@ export default {
   created() {
     let value = this.value || {}
     for (let key of Object.keys(value)) {
-      this.dateValues[key] = new Date(value[key])
+      this.dateValues[key] = value[key]
+        ? new Date(String(value[key]).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1/$2/$3'))
+        : null
     }
   },
   computed: {},
   watch: {
-    dateValues(val) {
-      this.$emit('input', val)
+    dateValues: {
+      deep: true,
+      handler(val) {
+        const dates = {}
+        Object.keys(val).forEach((key) => {
+          dates[key] = val[key] ? formatDate(val[key]) : null
+        })
+        this.$emit('input', dates)
+      }
     },
     activeName: {
       handler(newValue, oldValue) {
@@ -88,9 +98,9 @@ export default {
     changeDate(day) {
       //日期增加30天  .replace(/-/g, '/') 解决IOS浏览器不支2012-10-22 这种格式
       let date = new Date(day.replace(/-/g, '/'))
-      let startDate = new Date()
+      let startDate = new Date(date)
       startDate.setDate(date.getDate() - 35)
-      let endDate = new Date()
+      let endDate = new Date(date)
       endDate.setDate(date.getDate() + 35)
       getRequest('/form/ext/getReservationCount', {
         formKey: this.$route.params.key,
@@ -110,12 +120,8 @@ export default {
       if (date < new Date(formatDate(new Date()).replace(/-/g, '/'))) {
         return ''
       }
-      if (project.quotaWeek[date.getDay()]) {
-        // 获取是周几
-        let count = this.dateReserveCount[day] || 0
-        return '余' + (project.quotaWeek[date.getDay()] - count)
-      }
-      return '充足'
+      const remain = remainingQuota(project.quotaWeek[date.getDay()], this.dateReserveCount[day])
+      return remain === null ? '充足' : '余' + remain
     },
     formatDate(id) {
       let da = this.dateValues[id]

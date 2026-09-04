@@ -11,14 +11,8 @@
           item.disabled ? 'disabled' : ''
         ]"
       >
-        <el-radio
-          :disabled="option.quotaSetting && getSurplusQuota(option) <= 0"
-          :label="option.value"
-          @click.native.prevent="handleClick(option)"
-        >
-          <span v-if="getSurplusQuota(option) <= 0 && item.config.quotaBlankWarning">{{
-            item.config.quotaBlankWarning
-          }}</span>
+        <el-radio :disabled="isQuotaEmpty(option)" :label="option.value" @click.native.prevent="handleClick(option)">
+          <span v-if="isQuotaEmpty(option) && item.config.quotaBlankWarning">{{ item.config.quotaBlankWarning }}</span>
           <span v-else>{{ option.label }}</span>
 
           <span class="text-muted" v-if="showQuota(option)">(余{{ getSurplusQuota(option) }})</span>
@@ -95,7 +89,7 @@ export default {
       if (this.item.disabled) {
         return
       }
-      if (option.quotaSetting && this.getSurplusQuota(option) <= 0) {
+      if (this.isQuotaEmpty(option)) {
         return
       }
       option.value === this.changeValue ? (this.changeValue = null) : (this.changeValue = option.value)

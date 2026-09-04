@@ -12,8 +12,8 @@
             item.disabled ? 'disabled' : ''
           ]"
         >
-          <t-checkbox :label="option.value" :disabled="option.quotaSetting && getSurplusQuota(option) <= 0">
-            <span v-if="getSurplusQuota(option) <= 0 && item.config.quotaBlankWarning">{{
+          <t-checkbox :label="option.value" :disabled="isQuotaEmpty(option)">
+            <span v-if="isQuotaEmpty(option) && item.config.quotaBlankWarning">{{
               item.config.quotaBlankWarning
             }}</span>
             <span v-else>{{ option.label }}</span>

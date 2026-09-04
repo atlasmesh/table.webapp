@@ -1,5 +1,11 @@
 <template>
   <el-dialog :close-on-click-modal="false" :visible.sync="dialogVisible" title="名额" width="50%">
+    <el-alert
+      v-if="quotaLoadError"
+      title="无法读取已用名额，请刷新后重试；已有配置未被清除。"
+      type="error"
+      :closable="false"
+    />
     <div>
       <p>
         你可以为每个选项设定名额。每次有人选择，就会占用1个名额，直至名额用完。同时你也可以自定义名额用完之后的文案提示。
@@ -13,7 +19,13 @@
                 <div>
                   <p>名额设置</p>
                   <div style="margin: 10px 0">
-                    <el-input-number v-model="quota" :min="0" class="w100" placeholder="请输入"></el-input-number>
+                    <el-input-number
+                      v-model="quota"
+                      :min="0"
+                      :precision="0"
+                      class="w100"
+                      placeholder="留空不限名额"
+                    ></el-input-number>
                   </div>
                   <div>
                     <div class="el-popconfirm__action">
@@ -33,15 +45,16 @@
                 <template slot-scope="scope">
                   <el-input-number
                     :min="0"
+                    :precision="0"
                     class="w100"
                     v-model="scope.row.quotaSetting"
-                    placeholder="请输入"
+                    placeholder="留空不限名额"
                   ></el-input-number>
                 </template>
               </el-table-column>
               <el-table-column label="剩余名额" property="quotaSetting">
                 <template slot-scope="scope">
-                  <span v-if="scope.row.quotaSetting">
+                  <span v-if="typeof scope.row.quotaSetting === 'number'">
                     {{ getSurplusQuota(scope.row) }}
                   </span>
                 </template>
@@ -60,8 +73,7 @@
             <b>选项名额重置</b>
             <el-tooltip
               class="item"
-              content="勾选后，名额可按「天」「周」自动重置。每天重置时间为0点，每周重置时间为每周日晚上0点。
-              系统将在00:00-00:30 进行名额重置，期间表单不可填写。重置期间请勿修改数据详情。"
+              content="按北京时间分周期计数：每天0点或每周一0点开始使用新周期名额，无需暂停填写。删除提交记录不会自动恢复名额。"
               effect="dark"
               placement="top-start"
             >
@@ -101,6 +113,7 @@
 
 <script>
 import OptionQuotaMixin from '../../FormItem/mixins/OptionQuotaMixin'
+import { copyQuotaDraft } from '../../../utils/resource-quota'
 
 export default {
   name: 'OptionQuota',
@@ -113,29 +126,30 @@ export default {
   },
   data() {
     return {
-      copyActiveData: JSON.parse(JSON.stringify(this.activeData)),
+      copyActiveData: copyQuotaDraft(this.activeData),
       dialogVisible: false,
       quotaSettingVisible: false,
-      quota: '',
+      quota: undefined,
       item: this.activeData
     }
   },
   watch: {
     activeData: {
       handler(val) {
-        this.copyActiveData = JSON.parse(JSON.stringify(val))
+        this.copyActiveData = copyQuotaDraft(val)
       },
       deep: true
     }
   },
   methods: {
     openQuotaSetting() {
+      this.copyActiveData = copyQuotaDraft(this.activeData)
       this.dialogVisible = true
       this.getOptionUsedQuota()
     },
     onQuotaSetting() {
       const { quota } = this
-      this.activeData.config.options.map((e) => {
+      this.copyActiveData.config.options.map((e) => {
         e.quotaSetting = quota
         return e
       })
@@ -147,7 +161,10 @@ export default {
       this.activeData.config.hideQuota = this.copyActiveData.config.hideQuota
       this.activeData.config.quotaBlankWarning = this.copyActiveData.config.quotaBlankWarning
       this.activeData.config.quotaRecoverable = this.copyActiveData.config.quotaRecoverable
-      this.activeData.config.options = this.copyActiveData.config.options
+      this.activeData.config.options = this.copyActiveData.config.options.map((option) => ({
+        ...option,
+        quotaSetting: typeof option.quotaSetting === 'number' ? option.quotaSetting : null
+      }))
       this.dialogVisible = false
     }
   }

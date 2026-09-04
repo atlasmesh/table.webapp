@@ -13,6 +13,7 @@ import { ACCESS_TOKEN, ACCESS_TOKEN_NAME } from '../../api/request'
 import loadTinymce from '../../utils/loadTinymce'
 import _ from 'lodash'
 import FieldSelectDialog from '@/formgen/src/components/tinymce/FieldSelectDialog.vue'
+import { bindEditor, uploadEditorFile, uploadHeaders } from '../../utils/editor-support'
 
 let num = 1
 
@@ -47,17 +48,9 @@ export default {
       editor: null
     }
   },
-  watch: {
-    // 实现v-model更新内容
-    value(val, oldVal) {
-      if (this.editor && val !== oldVal && val !== this.editor.getContent()) {
-        this.editor.setContent(val)
-      }
-    }
-  },
   mounted() {
-    const token = localStorage.getItem(ACCESS_TOKEN)
-    const tokenName = localStorage.getItem(ACCESS_TOKEN_NAME)
+    this._editorDisposed = false
+    const headers = () => uploadHeaders(localStorage.getItem(ACCESS_TOKEN), localStorage.getItem(ACCESS_TOKEN_NAME))
     const uploadUrl = `${process.env.VUE_APP_API_ROOT}/user/file/upload`
     // eslint-disable-next-line global-require
     let finalToolbar = []
@@ -102,66 +95,36 @@ export default {
       // content_style: "img {max-width:100%;}",
       nonbreaking_force_tab: true,
       images_upload_handler(blobInfo, succFun, failFun) {
-        const file = blobInfo.blob() // 转化为易于理解的file对象
-        const xhr = new XMLHttpRequest()
-        xhr.withCredentials = false
-        xhr.open('POST', uploadUrl)
-        xhr.setRequestHeader(`${tokenName}`, `${token}`)
-        xhr.onload = function () {
-          if (xhr.status !== 200) {
-            failFun(`HTTP Error: ${xhr.status}`)
-            return
-          }
-          const json = JSON.parse(xhr.responseText)
-          if (!json || typeof json.data !== 'string') {
-            failFun(`Invalid JSON: ${xhr.responseText}`)
-            return
-          }
-          succFun(json.data)
-        }
-        const formData = new FormData()
-        formData.append('file', file, file.name) // 此处与源文档不一样
-        xhr.send(formData)
+        uploadEditorFile(blobInfo.blob(), { url: uploadUrl, headers: headers() }, succFun, failFun)
       },
       file_picker_callback: function (cb, value, meta) {
         //以下是原生上传文件
         let input = document.createElement('input')
         input.setAttribute('type', 'file')
-        input.click()
         input.onchange = function () {
-          const xhr = new XMLHttpRequest()
-          xhr.withCredentials = false
-          xhr.open('POST', uploadUrl)
-          xhr.setRequestHeader(`${tokenName}`, `${token}`)
-          xhr.onload = function () {
-            if (xhr.status !== 200) {
-              return
-            }
-            const json = JSON.parse(xhr.responseText)
-            if (!json || typeof json.data !== 'string') {
-              return
-            }
-            cb(json.data, { text: json.data })
-          }
-          const formData = new FormData()
           const file = input.files[0]
-          formData.append('file', file, file.name) // 此处与源文档不一样
-          xhr.send(formData)
+          if (!file || that._editorDisposed) return
+          uploadEditorFile(
+            file,
+            { url: uploadUrl, headers: headers() },
+            (url) => {
+              if (!that._editorDisposed) cb(url, { text: file.name })
+            },
+            (message) => {
+              if (!that._editorDisposed) that.$message.error(message)
+            }
+          )
         }
+        input.click()
       }
     }
     loadTinymce((tinymce) => {
+      if (!tinymce || this._editorDisposed) return
       conf = Object.assign(conf, this.$attrs)
       conf.init_instance_callback = (editor) => {
+        if (this._editorDisposed) return editor.remove()
         this.editor = editor
-        if (this.value) editor.setContent(this.value)
-        editor.on('change keyup undo redo', () => {
-          editor.save()
-          this.$emit('input', editor.getContent())
-        })
-        editor.on('blur', () => {
-          this.$emit('blur')
-        })
+        this._unbindEditor = bindEditor(this, editor, true)
       }
       conf.setup = (editor) => {
         // 注册一个工具栏按钮名称
@@ -174,25 +137,33 @@ export default {
           }
         })
       }
-      tinymce.init(conf)
+      Promise.resolve()
+        .then(() => {
+          if (!this._editorDisposed) return tinymce.init(conf)
+        })
+        .catch(() => {
+          if (!this._editorDisposed) this.$message.error('富文本初始化失败，请刷新重试')
+        })
     })
     // 监听页面滚动事件
-    window.addEventListener(
-      'scroll',
-      _.throttle(() => {
-        if (this.inline) {
-          this.editor.getElement().blur()
-        }
-      }, 100),
-      true
-    )
+    this._onEditorScroll = _.throttle(() => {
+      if (this.inline && this.editor && !this._editorDisposed) {
+        const element = this.editor.getElement()
+        if (element) element.blur()
+      }
+    }, 100)
+    window.addEventListener('scroll', this._onEditorScroll, true)
   },
-  destroyed() {
+  beforeDestroy() {
+    this._editorDisposed = true
+    window.removeEventListener('scroll', this._onEditorScroll, true)
+    if (this._onEditorScroll) this._onEditorScroll.cancel()
+    if (this._unbindEditor) this._unbindEditor()
     this.destroyTinymce()
   },
   methods: {
     handleInsertContent(content) {
-      this.editor.insertContent(content)
+      if (this.editor && !this._editorDisposed) this.editor.insertContent(content)
     },
     showFieldSelectDialog() {
       this.showFieldSelect = true
@@ -202,10 +173,11 @@ export default {
     },
     destroyTinymce() {
       if (!window.tinymce) return
-      const tinymceInstance = window.tinymce.get(this.tinymceId)
+      const tinymceInstance = window.tinymce.get(`${this.tinymceId}${this.inline ? 'inline' : ''}`)
       if (tinymceInstance) {
         tinymceInstance.destroy()
       }
+      this.editor = null
     }
   }
 }

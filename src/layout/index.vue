@@ -7,7 +7,7 @@
 
 <script>
 import { Local } from '@/utils/storage.js'
-import { connectWebSocket } from '@/utils/webscoket.js'
+import { connectWebSocket, disconnectWebSocket } from '@/utils/webscoket.js'
 
 export default {
   name: 'Layout',
@@ -48,8 +48,9 @@ export default {
       }
     }
   },
-  distroyed() {
+  beforeDestroy() {
     window.removeEventListener('resize', this.onLayoutResize)
+    disconnectWebSocket()
   }
 }
 </script>

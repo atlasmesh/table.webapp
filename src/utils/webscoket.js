@@ -1,119 +1,154 @@
 import { eventBus } from '@/utils/eventBus'
 import request from '@/api/index'
 
+const HEARTBEAT_INTERVAL = 20000
+const HEARTBEAT_TIMEOUT = 20000
+const RECONNECT_BASE_DELAY = 5000
+const RECONNECT_MAX_DELAY = 60000
+const NON_RETRYABLE_STATUSES = [400, 401, 403, 404]
+
 let wsConn = null
-let lockReconnect = false
-let heartCheck = {
-  //心跳检测,每20s心跳一次
-  timeout: 20000,
-  timeoutObj: null,
-  serverTimeoutObj: null,
-  start: function () {
-    this.timeoutObj && clearTimeout(this.timeoutObj)
-    this.serverTimeoutObj && clearTimeout(this.serverTimeoutObj)
-    let self = this
-    this.timeoutObj = setTimeout(function () {
-      //这里发送一个心跳，后端收到后，返回一个心跳消息，
-      //onmessage拿到返回的心跳就说明连接正常
-      websocketSend('PING')
-      console.info('客户端发送心跳')
-      //如果超过一定时间还没重置，说明后端主动断开了
-      self.serverTimeoutObj = setTimeout(function () {
-        //如果onclose会执行reconnect，我们执行ws.close()就行了.如果直接执行reconnect 会触发onclose导致重连两次
-        wsConn.close()
-      }, self.timeout)
-    }, this.timeout)
-  }
+let ticketRequest = null
+let reconnectTimer = null
+let reconnectAttempts = 0
+let heartbeatTimer = null
+let heartbeatDeadlineTimer = null
+let manuallyClosed = false
+let connectionGeneration = 0
+
+function clearHeartbeat() {
+  if (heartbeatTimer) clearTimeout(heartbeatTimer)
+  if (heartbeatDeadlineTimer) clearTimeout(heartbeatDeadlineTimer)
+  heartbeatTimer = null
+  heartbeatDeadlineTimer = null
 }
 
-/**
- * 获取ws连接地址
- */
+function startHeartbeat(socket) {
+  clearHeartbeat()
+  heartbeatTimer = setTimeout(() => {
+    if (socket !== wsConn || socket.readyState !== WebSocket.OPEN) return
+    socket.send('PING')
+    heartbeatDeadlineTimer = setTimeout(() => {
+      if (socket === wsConn && socket.readyState === WebSocket.OPEN) {
+        socket.close(4000, 'Heartbeat timeout')
+      }
+    }, HEARTBEAT_TIMEOUT)
+  }, HEARTBEAT_INTERVAL)
+}
+
+/** 获取 WebSocket 连接地址。 */
 export function getConnUrl(ticket) {
   const { protocol, host } = location
-  let wsBaseUrl = process.env.VUE_APP_API_ROOT
-  const url = `${protocol === 'https:' ? 'wss' : 'ws'}://${host}${wsBaseUrl}/websocket?ticket=${encodeURIComponent(
-    ticket
-  )}`
-  return url
+  const wsBaseUrl = process.env.VUE_APP_API_ROOT
+  return `${protocol === 'https:' ? 'wss' : 'ws'}://${host}${wsBaseUrl}/websocket?ticket=${encodeURIComponent(ticket)}`
+}
+
+function getHttpStatus(error) {
+  return error && error.response ? error.response.status : null
+}
+
+function shouldReconnect(error) {
+  const status = getHttpStatus(error)
+  return !manuallyClosed && !NON_RETRYABLE_STATUSES.includes(status)
+}
+
+function scheduleReconnect(error) {
+  if (!shouldReconnect(error)) {
+    const status = getHttpStatus(error)
+    if (status) console.warn(`[websocket] reconnect stopped after HTTP ${status}`)
+    return
+  }
+  if (reconnectTimer) return
+  const delay = Math.min(RECONNECT_BASE_DELAY * Math.pow(2, reconnectAttempts), RECONNECT_MAX_DELAY)
+  reconnectAttempts += 1
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null
+    requestConnection().catch(scheduleReconnect)
+  }, delay)
 }
 
 function requestConnection() {
-  return request({ url: '/websocket-ticket', method: 'post' }).then((response) => {
-    initWebSocket(getConnUrl(response.data))
-  })
+  if (manuallyClosed) return Promise.resolve()
+  if (wsConn && (wsConn.readyState === WebSocket.OPEN || wsConn.readyState === WebSocket.CONNECTING)) {
+    return Promise.resolve()
+  }
+  if (ticketRequest) return ticketRequest
+
+  const generation = connectionGeneration
+  const pendingRequest = request({ url: '/websocket-ticket', method: 'post', silent: true })
+    .then((response) => {
+      if (manuallyClosed || generation !== connectionGeneration) return
+      if (!response || !response.data) throw new Error('WebSocket ticket is empty')
+      initWebSocket(getConnUrl(response.data))
+    })
+    .catch((error) => {
+      if (manuallyClosed || generation !== connectionGeneration) return
+      throw error
+    })
+    .finally(() => {
+      if (ticketRequest === pendingRequest) ticketRequest = null
+    })
+  ticketRequest = pendingRequest
+  return ticketRequest
 }
 
 export function connectWebSocket() {
+  manuallyClosed = false
   return requestConnection().catch((error) => {
-    reconnect()
-    return Promise.reject(error)
+    scheduleReconnect(error)
   })
 }
 
-/**
- * 初始化连接
- */
+/** 初始化单一 WebSocket 连接。 */
 export function initWebSocket(url) {
-  // WebSocket与普通的请求所用协议有所不同，ws等同于http，wss等同于https
-  // var url = window._CONFIG['domianURL'].replace("https://", "wss://").replace("http://", "ws://") + "/websocket/" + userId
-  wsConn = new WebSocket(url)
-  wsConn.onopen = websocketOnopen
-  wsConn.onerror = websocketOnerror
-  wsConn.onmessage = websocketOnmessage
-  wsConn.onclose = websocketOnclose
-}
+  if (manuallyClosed) return
+  if (wsConn && (wsConn.readyState === WebSocket.OPEN || wsConn.readyState === WebSocket.CONNECTING)) return
 
-function websocketOnopen() {
-  console.log('WebSocket连接成功')
-  //心跳检测重置
-  heartCheck.start()
-}
+  const socket = new WebSocket(url)
+  wsConn = socket
 
-function websocketOnerror(e) {
-  console.log('WebSocket连接发生错误')
-  reconnect()
-}
-
-function websocketOnmessage(e) {
-  console.log('-----接收消息-------', e.data)
-  //心跳检测重置
-  heartCheck.start()
-  if ('PONG' == e.data) {
-    return
+  socket.onopen = () => {
+    if (socket !== wsConn) return
+    reconnectAttempts = 0
+    console.info('[websocket] connected')
+    startHeartbeat(socket)
   }
-  // 抛出事件 对应页面进行处理  查找 this.bus.$on('sysMsgNotice'
-  let msg = JSON.parse(e.data)
-  eventBus.$emit(msg.msgType, msg.body)
-}
 
-function websocketOnclose(e) {
-  console.log('connection closed (' + e + ')')
-  reconnect()
-}
+  socket.onerror = () => {
+    if (socket === wsConn) console.warn('[websocket] connection error')
+  }
 
-function websocketSend(text) {
-  // 数据发送
-  try {
-    wsConn.send(text)
-  } catch (err) {
-    console.log('send failed (' + err.code + ')')
+  socket.onmessage = (event) => {
+    if (socket !== wsConn) return
+    startHeartbeat(socket)
+    if (event.data === 'PONG') return
+    try {
+      const message = JSON.parse(event.data)
+      if (message && message.msgType) eventBus.$emit(message.msgType, message.body)
+    } catch (error) {
+      console.warn('[websocket] ignored malformed message')
+    }
+  }
+
+  socket.onclose = () => {
+    if (socket !== wsConn) return
+    clearHeartbeat()
+    wsConn = null
+    scheduleReconnect()
   }
 }
 
-function reconnect() {
-  if (lockReconnect) return
-  lockReconnect = true
-  //没连接上会一直重连，设置延迟避免请求过多
-  const attempt = function () {
-    console.info('尝试重连...')
-    requestConnection()
-      .then(() => {
-        lockReconnect = false
-      })
-      .catch(() => {
-        setTimeout(attempt, 5000)
-      })
+export function disconnectWebSocket() {
+  manuallyClosed = true
+  connectionGeneration += 1
+  ticketRequest = null
+  clearHeartbeat()
+  if (reconnectTimer) clearTimeout(reconnectTimer)
+  reconnectTimer = null
+  reconnectAttempts = 0
+  const socket = wsConn
+  wsConn = null
+  if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+    socket.close(1000, 'Client disconnected')
   }
-  setTimeout(attempt, 5000)
 }

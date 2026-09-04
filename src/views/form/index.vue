@@ -62,7 +62,6 @@ import PreView from '@/views/form/preview'
 import TemplateCreate from '@/views/project/template/create'
 import { getProjectRequest } from '../../api/project/form'
 import { publishFormRequest } from '@/api/project/publish'
-import { connectWebSocket } from '@/utils/webscoket'
 
 export default {
   name: 'NewIndex',
@@ -139,9 +138,6 @@ export default {
     window.onresize = () => {
       this.isMobile = document.body.clientWidth < 1110
     }
-    // 初始化ws连接
-    // 拼接ws地址
-    connectWebSocket().catch(() => {})
     // 监听ws消息
     this.bus.$on('sysMsgNotice', (res) => {
       try {

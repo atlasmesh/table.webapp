@@ -30,7 +30,7 @@ module.exports = {
     // 开发环境默认开启反向代理，如果不需要请自行注释
     proxy: {
       [process.env.VUE_APP_API_ROOT]: {
-        target: 'https://apit.35l5.com/',
+        target: process.env.VUE_APP_API_PROXY_TARGET || 'https://apitive.onwno.com',
         changeOrigin: true,
         ws: true // enable websocket proxy
       }

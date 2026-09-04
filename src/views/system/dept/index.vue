@@ -253,7 +253,7 @@ export default {
         id: undefined,
         parentId: undefined,
         deptName: undefined,
-        orderNum: undefined,
+        orderNum: 0,
         leader: undefined,
         phone: undefined,
         email: undefined,

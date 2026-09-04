@@ -92,7 +92,7 @@
 
 <script>
 import Cookies from 'js-cookie'
-import { decrypt, encrypt } from '@/utils/jsencrypt'
+import { encrypt } from '@/utils/jsencrypt'
 import { Session } from '@/utils/storage'
 import { getAuthorizeUrl } from '@/api/system/userauth'
 import { getSystemInfoConfig } from '@/api/system/config'
@@ -163,11 +163,11 @@ export default {
   methods: {
     getCookie() {
       const username = Cookies.get('username')
-      const password = Cookies.get('password')
+      Cookies.remove('password')
       const rememberMe = Cookies.get('rememberMe')
       this.loginForm = {
         username: username === undefined ? this.loginForm.username : username,
-        password: password === undefined ? this.loginForm.password : decrypt(password),
+        password: '',
         rememberMe: rememberMe === undefined ? false : Boolean(rememberMe)
       }
     },
@@ -182,7 +182,7 @@ export default {
           this.loading = true
           if (this.loginForm.rememberMe) {
             Cookies.set('username', this.loginForm.username, { expires: 30 })
-            Cookies.set('password', encrypt(this.loginForm.password), { expires: 30 })
+            Cookies.remove('password')
             Cookies.set('rememberMe', this.loginForm.rememberMe, { expires: 30 })
           } else {
             Cookies.remove('username')

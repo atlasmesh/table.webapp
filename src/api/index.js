@@ -5,6 +5,20 @@ import { getToken, removeToken } from '@/utils/auth'
 import Verification from '@/components/verifition/verification'
 import router from '@/router/index'
 
+let redirectingToLogin = false
+function expireAuthentication() {
+  if (redirectingToLogin || !getToken()) return
+  redirectingToLogin = true
+  removeToken()
+  store.dispatch('FedLogOut').finally(() => {
+    if (router.currentRoute.path !== '/login') {
+      location.assign(`/login?redirect=${encodeURIComponent(router.currentRoute.fullPath)}`)
+    } else {
+      redirectingToLogin = false
+    }
+  })
+}
+
 let errorCode = {
   401: '认证失败，无法访问系统资源',
   403: '当前操作没有权限',
@@ -57,7 +71,7 @@ request.interceptors.request.use(
   },
   (error) => {
     console.log(error)
-    Promise.reject(error)
+    return Promise.reject(error)
   }
 )
 
@@ -68,6 +82,11 @@ request.interceptors.response.use(
     const code = res.data.code || 200
     // 获取错误信息
     const msg = errorCode[code] || res.data.msg || errorCode['default']
+    if (res.config.silent && code !== 200) {
+      const error = new Error(msg)
+      error.response = { ...res, status: code }
+      return Promise.reject(error)
+    }
     if (code === 401) {
       // 登录过期还是没登录
       // let msg = getToken()
@@ -81,11 +100,8 @@ request.interceptors.response.use(
       //
       //   })
       //   .catch(() => {})
-      removeToken()
-      store.dispatch('LogOut').then(() => {
-        //
-        location.href = `/login?redirect=${router.currentRoute.fullPath}`
-      })
+      expireAuthentication()
+      return Promise.reject(new Error('登录已失效，请重新登录'))
     } else if (code === 500) {
       Message({
         message: msg,
@@ -130,7 +146,14 @@ request.interceptors.response.use(
     }
   },
   (error) => {
-    console.log('err' + error)
+    if (error.response && error.response.status === 401) {
+      expireAuthentication()
+      return Promise.reject(error)
+    }
+    const silent = Boolean(error.config && error.config.silent)
+    if (!silent) {
+      console.log('err' + error)
+    }
     let { message } = error
     if (message == 'Network Error') {
       message = '后端接口连接异常'
@@ -139,11 +162,13 @@ request.interceptors.response.use(
     } else if (message.includes('Request failed with status code')) {
       message = '系统接口' + message.substr(message.length - 3) + '异常'
     }
-    Message({
-      message: message,
-      type: 'error',
-      duration: 1 * 1000
-    })
+    if (!silent) {
+      Message({
+        message: message,
+        type: 'error',
+        duration: 1 * 1000
+      })
+    }
     return Promise.reject(error)
   }
 )

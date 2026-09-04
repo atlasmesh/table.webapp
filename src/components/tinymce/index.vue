@@ -4,9 +4,9 @@
 
 <script>
 import { plugins, toolbar } from '@/formgen/src/components/tinymce/config.js'
-import _ from 'lodash'
 import { getToken } from '../../utils/auth'
 import loadTinymce from '../../formgen/src/utils/loadTinymce'
+import { bindEditor, uploadEditorFile, uploadHeaders } from '../../formgen/src/utils/editor-support'
 
 let num = 1
 
@@ -31,7 +31,7 @@ export default {
     }
   },
   mounted() {
-    const token = getToken()
+    this._editorDisposed = false
     const uploadUrl = `${process.env.VUE_APP_API_ROOT}/user/file/upload`
     // eslint-disable-next-line global-require
     let conf = {
@@ -64,57 +64,31 @@ export default {
       content_style: 'img {max-width:100%;}',
       nonbreaking_force_tab: true,
       images_upload_handler(blobInfo, succFun, failFun) {
-        const file = blobInfo.blob() // 转化为易于理解的file对象
-        const xhr = new XMLHttpRequest()
-        xhr.withCredentials = false
-        xhr.open('POST', uploadUrl)
-        xhr.setRequestHeader('Authorization', token)
-        xhr.onload = function () {
-          if (xhr.status !== 200) {
-            failFun(`HTTP Error: ${xhr.status}`)
-            return
-          }
-          const json = JSON.parse(xhr.responseText)
-          if (!json || typeof json.data !== 'string') {
-            failFun(`Invalid JSON: ${xhr.responseText}`)
-            return
-          }
-          succFun(json.data)
-        }
-        const formData = new FormData()
-        formData.append('file', file, file.name) // 此处与源文档不一样
-        xhr.send(formData)
+        uploadEditorFile(blobInfo.blob(), { url: uploadUrl, headers: uploadHeaders(getToken()) }, succFun, failFun)
       }
     }
     loadTinymce((tinymce) => {
+      if (!tinymce || this._editorDisposed) return
       conf = Object.assign(conf, this.$attrs)
       conf.init_instance_callback = (editor) => {
-        if (this.value) editor.setContent(this.value)
-        this.vModel(editor)
+        if (this._editorDisposed) return editor.remove()
+        this._unbindEditor = bindEditor(this, editor)
       }
-      tinymce.init(conf)
+      Promise.resolve()
+        .then(() => {
+          if (!this._editorDisposed) return tinymce.init(conf)
+        })
+        .catch(() => {
+          if (!this._editorDisposed) this.$message.error('富文本初始化失败，请刷新重试')
+        })
     })
   },
-  destroyed() {
+  beforeDestroy() {
+    this._editorDisposed = true
+    if (this._unbindEditor) this._unbindEditor()
     this.destroyTinymce()
   },
   methods: {
-    vModel(editor) {
-      // 控制连续写入时setContent的触发频率
-      this.$watch('value', (val, prevVal) => {
-        if (editor && val !== prevVal && val !== editor.getContent()) {
-          if (typeof val !== 'string') val = val.toString()
-          _.debounce(editor.setContent, 250, val)
-        }
-      })
-
-      editor.on('change keyup undo redo', () => {
-        this.$emit('input', editor.getContent())
-      })
-      editor.on('blur', () => {
-        this.$emit('blur')
-      })
-    },
     destroyTinymce() {
       if (!window.tinymce) return
       const tinymceInstance = window.tinymce.get(this.tinymceId)

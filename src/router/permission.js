@@ -9,12 +9,19 @@ import router, { resetRouter, staticRoutes } from './index'
 // /* Layout */
 import Layout from '@/layout'
 import ParentView from '@/layout/routerView/parent.vue'
+import { resolveViewPath, ensureUniqueRouteNames } from './route-utils'
+
+const viewModules =
+  process.env.NODE_ENV === 'development'
+    ? require.context('@/views', true, /\.vue$/)
+    : require.context('@/views', true, /\.vue$/, 'lazy')
+const viewPaths = new Set(viewModules.keys())
 
 PrevLoading.start()
 
 // 多级嵌套数组处理成一维数组
 export function formatFlatteningRoutes(arr) {
-  if (arr.length <= 0) return false
+  if (!Array.isArray(arr) || arr.length <= 0) return []
   for (let i = 0; i < arr.length; i++) {
     if (arr[i].children) {
       arr = arr.slice(0, i + 1).concat(arr[i].children, arr.slice(i + 1))
@@ -26,7 +33,7 @@ export function formatFlatteningRoutes(arr) {
 // 处理 tagsViewList 数据，默认路由全部缓存
 // isKeepAlive 处理 `name` 值，进行路由缓存
 export function formatTwoStageRoutes(arr) {
-  if (arr.length <= 0) return false
+  if (!Array.isArray(arr) || arr.length <= 0) return []
   const newArr = []
   const cacheList = []
   arr.forEach((v) => {
@@ -59,16 +66,26 @@ export function keepAliveSplice(to) {
       if (!defaultComp) {
         return
       }
-      if (defaultComp instanceof Function) {
-        defaultComp().then((components) => {
-          if (components && components.default && components.default.name === 'parent') {
-            to.matched.splice(k, 1)
-            router.push({ path: to.path, query: to.query })
-            keepAliveSplice(to)
-          }
-        })
+      if (typeof defaultComp === 'function' && !defaultComp.options) {
+        Promise.resolve()
+          .then(() => defaultComp())
+          .then((components) => {
+            const component = components && (components.default || components)
+            const componentName = component && (component.options ? component.options.name : component.name)
+            if (componentName === 'parent') {
+              to.matched.splice(k, 1)
+              router.push({ path: to.path, query: to.query }).catch((error) => {
+                if (error.name !== 'NavigationDuplicated') console.error('[router] navigation failed', error)
+              })
+              keepAliveSplice(to)
+            }
+          })
+          .catch((error) => {
+            console.error('[router] component loading failed', error)
+          })
       } else {
-        if (defaultComp.name === 'parent') {
+        const componentName = defaultComp.options ? defaultComp.options.name : defaultComp.name
+        if (componentName === 'parent') {
           to.matched.splice(k, 1)
           keepAliveSplice(to)
         }
@@ -79,6 +96,7 @@ export function keepAliveSplice(to) {
 
 // 遍历后台传来的路由字符串，转换为组件对象
 function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
+  if (!Array.isArray(asyncRouterMap)) return []
   return asyncRouterMap.filter((route) => {
     if (type && route.children) {
       route.children.forEach((c) => {
@@ -110,12 +128,13 @@ function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
 }
 
 export const loadView = (view) => {
-  if (process.env.NODE_ENV === 'development') {
-    return (resolve) => require([`@/views/${view}`], resolve)
-  } else {
-    // 使用 import 实现生产环境的路由懒加载
-    return () => import(`@/views/${view}`)
+  const modulePath = resolveViewPath(view, viewPaths)
+  if (!modulePath) {
+    console.error(`[router] component not found: ${view}`)
+    return () => import('@/views/error/404.vue')
   }
+  // Keep the Promise-based loader contract in both development and production.
+  return () => Promise.resolve().then(() => viewModules(modulePath))
 }
 
 // 延迟关闭进度条
@@ -142,24 +161,22 @@ const dynamicRoutes = [
 // 动态加载后端返回路由路由
 // 添加动态路由，`{ path: '*', redirect: '/404' }` 防止页面刷新，静态路由丢失问题
 // next({ ...to, replace: true }) 动态路由 addRoute 完毕后才放行，防止刷新时 NProgress 进度条加载2次
-// 文档地址：https://router.vuejs.org/zh/api/#router-addroutes
+// 文档地址：https://v3.router.vuejs.org/api/#router-addroute
 export function getRouterList(router, to, next) {
   resetRouter()
-  getRouters().then((res) => {
+  return getRouters().then((res) => {
     // 动态添加可访问路由表
-    const rdata = JSON.parse(JSON.stringify(res.data))
+    const rdata = JSON.parse(JSON.stringify(res.data || []))
+    if (!Array.isArray(rdata)) {
+      throw new Error('Invalid router data returned by server')
+    }
     const accessRoutes = filterAsyncRouter(rdata, false, true)
+    ensureUniqueRouteNames(accessRoutes, [...staticRoutes, { path: '/', name: '/' }])
     store.dispatch('routesList/setRoutesList', accessRoutes)
     setCacheTagsViewRoutes(JSON.parse(JSON.stringify(accessRoutes)))
     dynamicRoutes[0].children = accessRoutes
-    if (typeof router.addRoutes === 'function') {
-      router.addRoutes(dynamicRoutes)
-    } else if (typeof router.addRoute === 'function') {
-      router.addRoute(dynamicRoutes[0])
-    }
-    if (typeof router.addRoute === 'function') {
-      router.addRoute({ path: '*', redirect: '/404' })
-    }
+    dynamicRoutes.forEach((route) => router.addRoute(route))
+    router.addRoute({ path: '*', redirect: '/404' })
     next({ ...to, replace: true })
   })
 }
@@ -187,13 +204,16 @@ router.beforeEach((to, from, next) => {
         store
           .dispatch('GetInfo')
           .then(() => {
-            getRouterList(router, to, next)
+            return getRouterList(router, to, next)
           })
           .catch((err) => {
-            // store.dispatch('LogOut').then(() => {
-            //   Message.error(err)
-            //   next({path: '/'})
-            // })
+            console.error('[router] initialization failed', err)
+            Message.error('登录信息或菜单加载失败，请重新登录')
+            store.dispatch('FedLogOut').finally(() => {
+              const redirect = encodeURIComponent(to.fullPath || '/')
+              next(`/login?redirect=${redirect}`)
+              delayNProgressDone(0)
+            })
           })
       } else {
         next()

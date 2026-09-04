@@ -3,7 +3,7 @@ export default {
   login: {
     placeholderName: 'Please enter a user name',
     placeholderPwd: 'Please enter your password',
-    rememberPwdText: 'Remember the password',
+    rememberPwdText: 'Remember username',
     loginBtnText: 'Sign in',
     loginInBtnText: 'In the login...',
     copyright: {

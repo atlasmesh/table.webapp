@@ -57,7 +57,7 @@ request.interceptors.response.use(
   },
   (error) => {
     console.log(error)
-    Promise.reject(error)
+    return Promise.reject(error)
   }
 )
 

@@ -18,7 +18,7 @@
           </el-form-item>
           <el-form-item
             label="用户名"
-            prop="port"
+            prop="username"
             :rules="[{ required: true, message: '请输入用户名', trigger: 'blur' }]"
           >
             <el-input v-model="form.username" placeholder="输入邮箱账号" />

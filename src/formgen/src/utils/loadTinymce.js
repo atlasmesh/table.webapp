@@ -4,7 +4,7 @@ import ELEMENT from 'element-ui'
 let tinymceObj
 
 export default function loadTinymce(cb) {
-  const tinymceUrl = window.origin + '/tinymce/tinymce.min.js'
+  const tinymceUrl = window.origin + '/tinymce/tinymce.min.js?v=5.10.0-pagehide-20260904'
 
   if (tinymceObj) {
     cb(tinymceObj)
@@ -19,10 +19,14 @@ export default function loadTinymce(cb) {
     background: 'rgba(255, 255, 255, 0.5)'
   })
 
-  loadScript(tinymceUrl, () => {
+  return loadScript(tinymceUrl, (error) => {
     loading.close()
-    // eslint-disable-next-line no-undef
-    tinymceObj = tinymce
+    if (error || !window.tinymce) {
+      ELEMENT.Message.error('富文本资源加载失败，请刷新页面重试')
+      cb(null)
+      return
+    }
+    tinymceObj = window.tinymce
     cb(tinymceObj)
   })
 }

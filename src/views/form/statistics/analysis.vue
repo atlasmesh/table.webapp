@@ -1,5 +1,6 @@
 <template>
   <div class="analysis">
+    <el-alert v-if="loadError" :title="loadError" type="error" :closable="false" show-icon />
     <div v-if="list.length && list.length !== 0">
       <div v-for="(item, index) in list" :key="index">
         <div class="content">
@@ -20,18 +21,25 @@
               </el-table>
             </div>
           </div>
-          <t-chart :option="getCharData(item)" :init-options="initOptions" theme="tduck-echarts-theme" />
+          <t-chart
+            v-if="item.data.some((count) => count > 0)"
+            :option="getCharData(item)"
+            :init-options="initOptions"
+            theme="tduck-echarts-theme"
+          />
+          <el-empty v-else description="暂无统计数据" />
         </div>
         <el-divider />
       </div>
     </div>
-    <el-empty v-else description="只有单选、多选、下拉框组件可以生成图表" />
+    <el-empty v-else-if="!loadError" description="只有单选、多选、下拉框组件可以生成图表" />
   </div>
 </template>
 
 <script>
 import TChart from '@/views/components/TChart'
 import { getFormAnalysisRequest } from '@/api/project/report'
+import { normalizeAnalysisItem, analysisTableRows } from './analysis-data'
 
 export default {
   components: {
@@ -40,9 +48,10 @@ export default {
   data() {
     return {
       initOptions: {
-        renderer: 'png'
+        renderer: 'canvas'
       },
       list: [],
+      loadError: '',
       options: [
         {
           value: 'pie',
@@ -63,12 +72,20 @@ export default {
     this.getData()
   },
   methods: {
-    getData() {
-      getFormAnalysisRequest({ formKey: this.$route.query.key }).then((res) => {
-        this.list = res.data
-      })
+    async getData() {
+      this.loadError = ''
+      try {
+        const res = await getFormAnalysisRequest({ formKey: this.$route.query.key })
+        if (res.data != null && !Array.isArray(res.data)) throw new Error('Invalid analysis response')
+        this.list = (res.data || []).filter((item) => item && typeof item === 'object').map(normalizeAnalysisItem)
+      } catch (error) {
+        this.list = []
+        this.loadError = '统计数据加载失败，请刷新后重试'
+        console.error('[analysis] loading failed', error)
+      }
     },
     getCharData(data) {
+      data = normalizeAnalysisItem(data)
       const config = {
         legend: {
           // Try 'horizontal'
@@ -172,14 +189,7 @@ export default {
       return config
     },
     getTableData(data) {
-      let fieldName = data.fieldName
-      let dataNum = data.data
-      let sum = dataNum.reduce((a, b) => a + b, 0)
-      return fieldName.map((field, index) => ({
-        fieldName: field,
-        data: dataNum[index],
-        proportion: ((dataNum[index] / sum) * 100).toFixed(2) + '%'
-      }))
+      return analysisTableRows(data)
     }
   }
 }

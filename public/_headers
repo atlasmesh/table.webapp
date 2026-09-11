@@ -1,0 +1,3 @@
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  X-Table-Edge-Policy: cf-rum-disabled-v1

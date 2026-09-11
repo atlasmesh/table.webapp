@@ -207,7 +207,7 @@ import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 import IconSelect from './IconfontSelect'
 
 export default {
-  name: 'Menu',
+  name: 'SystemMenu',
   components: { Treeselect, IconSelect },
   data() {
     return {

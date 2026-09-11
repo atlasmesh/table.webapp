@@ -20,6 +20,7 @@
         :form-config="formConfig"
         @submit="submitForm"
         @completed="handleFormLoadCompleted"
+        @load-error="handleFormLoadError"
       />
       <form-qrcode />
       <!--    商品支付-->
@@ -148,30 +149,31 @@ export default {
         return
       }
       // 检查是否能进入填写
-      this.queryProjectSettingStatus()
+      await this.queryProjectSettingStatus()
+      if (this.writeStatus === 0) return
       // 查询相关设置 检查是否能打开等
       let settingRes = await this.queryProjectSetting()
       // 非微信环境不加载微信相关 加快访问速度
       this.handleSettingWxConfig(settingRes.data)
-      viewFormResultRequest(this.formKey).then(() => {})
+      await viewFormResultRequest(this.formKey).catch(() => {})
     } catch (error) {
       this.writeStatus = 0
       this.writeNotStartPrompt = error.message || '加载失败，请刷新后重试'
     }
   },
   methods: {
-    queryProjectSettingStatus() {
+    async queryProjectSettingStatus() {
       // 是否能进入填写
-      getWriteSettingStatusRequest({
+      const res = await getWriteSettingStatusRequest({
         formKey: this.formKey,
         type: this.writeType,
         wxOpenId: this.wxUserInfo ? this.wxUserInfo.openid : ''
-      }).then((res) => {
-        if (res.msg) {
-          this.writeNotStartPrompt = res.msg
-          this.writeStatus = 0
-        }
       })
+      if (res.msg) {
+        this.writeNotStartPrompt = res.msg
+        this.writeStatus = 0
+      }
+      return res
     },
     async queryProjectSetting() {
       // 填写设置
@@ -217,6 +219,10 @@ export default {
     handleFormLoadCompleted() {
       // 初始化支付 获取OpenId
       if (this.$refs.goodsPay) this.$refs.goodsPay.wxJsApiPay()
+    },
+    handleFormLoadError(error) {
+      this.writeStatus = 0
+      this.writeNotStartPrompt = (error && error.message) || '表单加载失败，请刷新后重试'
     },
     handlePaymentSuccess(resData, recovered = false) {
       this.handleSubmitSuccess(resData || {}, {}, !recovered)

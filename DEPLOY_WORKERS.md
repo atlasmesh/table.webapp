@@ -46,3 +46,17 @@ npm run deploy:dry
 ```bash
 npm run deploy
 ```
+
+## Web Analytics 与发布验收
+
+本应用使用 Matomo。请在 Cloudflare 控制台的 **Web Analytics > Manage Site** 中关闭该站点的自动注入，避免重复采集以及 Cloudflare SPA beacon 与旧浏览器性能条目不兼容。
+
+仓库中的 `public/_headers` 还会为静态响应增加 `no-transform`，作为代码侧的第二道边界。修改该文件、发布标记或其他新增文件后，必须将文件纳入 Git 提交并推送；只在本地生成 `dist/` 不会触发 Cloudflare 的 Git 自动部署。
+
+生产部署完成后执行：
+
+```bash
+npm run verify:cloudflare
+```
+
+只有所有检查均为 `PASS` 才算发布完成，包括生产 bundle 与本地构建一致、响应包含 `no-transform` 和发布指纹、Matomo 存在、Cloudflare beacon 不存在。

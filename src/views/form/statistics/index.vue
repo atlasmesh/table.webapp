@@ -4,7 +4,7 @@
       <el-tab-pane label="统计视图" name="chart">
         <chart />
       </el-tab-pane>
-      <el-tab-pane label="数据分析" name="analysis">
+      <el-tab-pane label="数据分析" name="analysis" lazy>
         <analysis />
       </el-tab-pane>
     </el-tabs>

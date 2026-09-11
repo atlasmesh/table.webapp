@@ -4,6 +4,7 @@
     :src="dataUrl"
     :width="normalizedSize"
     :height="normalizedSize"
+    :style="imageStyle"
     class="static-qr-code"
     alt="QR code"
   />
@@ -64,6 +65,15 @@ export default {
   computed: {
     normalizedSize() {
       return Math.max(32, Math.round(this.size || 200))
+    },
+    imageStyle() {
+      return {
+        width: `${this.normalizedSize}px`,
+        height: 'auto',
+        maxWidth: '100%',
+        aspectRatio: '1 / 1',
+        objectFit: 'contain'
+      }
     }
   },
   watch: {

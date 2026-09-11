@@ -33,7 +33,11 @@ export default {
       let wxCode = getQueryString('code')
       if (wxCode) {
         this.wxAuthorizationCode = wxCode
-        await this.getWxAuthorizationUserInfo()
+        try {
+          await this.getWxAuthorizationUserInfo()
+        } catch (_) {
+          this.wxAuthorizationCode = ''
+        }
       }
     } else {
       // 设置到表单基础数据中
@@ -46,10 +50,12 @@ export default {
       // 非微信环境不加载微信相关 加快访问速度
       if (isWxEnv() && !this.isMiniAppWebview) {
         // 加载微信相关 获取签名
-        getWxSignature({ url: window.location.href }).then((res) => {
-          this.wxSignature = res.data
-          setWxConfig(this.wxSignature, config)
-        })
+        getWxSignature({ url: window.location.href })
+          .then((res) => {
+            this.wxSignature = res.data || {}
+            setWxConfig(this.wxSignature, config)
+          })
+          .catch(() => {})
       }
     },
     // 从cookie获取微信用户信息
@@ -57,10 +63,12 @@ export default {
       // cookie缓存拿一次 没有的话调接口拿
       let wxUserInfo = Cookies.get('wxUserInfo')
       if (wxUserInfo) {
-        wxUserInfo = JSON.parse(wxUserInfo)
-        console.log(wxUserInfo)
-        if (wxUserInfo.openid) {
-          this.wxUserInfo = wxUserInfo
+        try {
+          wxUserInfo = JSON.parse(wxUserInfo)
+          if (wxUserInfo && wxUserInfo.openid) this.wxUserInfo = wxUserInfo
+        } catch (_) {
+          Cookies.remove('wxUserInfo')
+          wxUserInfo = null
         }
       }
       return wxUserInfo
@@ -73,10 +81,8 @@ export default {
         code: wxAuthorizationCode
       }).then((res) => {
         if (res.data) {
-          console.log('wxuser')
           this.wxUserInfo = res.data
           Cookies.set('wxUserInfo', JSON.stringify(res.data))
-          console.log(this.wxUserInfo)
         }
       })
     },
@@ -101,9 +107,7 @@ export default {
             // cookie获取微信用户信息
             const userInfo = this.getCookieAuthorizationUserInfo()
             if (!userInfo || !userInfo.headimgurl) {
-              this.getWxAuthorizationUrl('snsapi_userinfo').then((res) => {
-                location.href = res
-              })
+              this.redirectToWxAuthorization('snsapi_userinfo')
             }
           }
         }
@@ -113,12 +117,16 @@ export default {
           if (userInfo && userInfo.openid) {
             return
           }
-          this.getWxAuthorizationUrl('snsapi_base').then((res) => {
-            if (res) {
-              location.href = res
-            }
-          })
+          this.redirectToWxAuthorization('snsapi_base')
         }
+      }
+    },
+    async redirectToWxAuthorization(scope) {
+      try {
+        const url = await this.getWxAuthorizationUrl(scope)
+        if (url) location.href = url
+      } catch (_) {
+        // Authorization is optional unless the form settings require WeChat.
       }
     }
   }

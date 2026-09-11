@@ -1,6 +1,12 @@
 <template>
   <div class="layout-navbars-breadcrumb-user" :style="{ flex: layoutUserFlexNum }">
-    <el-dropdown :show-timeout="70" :hide-timeout="50" trigger="click" @command="onComponentSizeChange">
+    <el-dropdown
+      class="user-control user-control--density"
+      :show-timeout="70"
+      :hide-timeout="50"
+      trigger="click"
+      @command="onComponentSizeChange"
+    >
       <div class="layout-navbars-breadcrumb-user-icon">
         <i class="iconfont icon-ziti" :title="$t('message.user.title0')" />
       </div>
@@ -21,7 +27,13 @@
         </el-dropdown-menu>
       </template>
     </el-dropdown>
-    <el-dropdown :show-timeout="70" :hide-timeout="50" trigger="click" @command="onLanguageChange">
+    <el-dropdown
+      class="user-control user-control--language"
+      :show-timeout="70"
+      :hide-timeout="50"
+      trigger="click"
+      @command="onLanguageChange"
+    >
       <div class="layout-navbars-breadcrumb-user-icon">
         <i
           class="iconfont"
@@ -34,13 +46,13 @@
         <el-dropdown-item command="en" :disabled="disabledI18n === 'en'"> English </el-dropdown-item>
       </el-dropdown-menu>
     </el-dropdown>
-    <div class="layout-navbars-breadcrumb-user-icon" @click="onSearchClick">
+    <div class="layout-navbars-breadcrumb-user-icon user-control user-control--search" @click="onSearchClick">
       <i class="el-icon-search" :title="$t('message.user.title2')" />
     </div>
-    <div class="layout-navbars-breadcrumb-user-icon" @click="onLayoutSetingClick">
+    <div class="layout-navbars-breadcrumb-user-icon user-control user-control--settings" @click="onLayoutSetingClick">
       <i class="icon-skin iconfont" :title="$t('message.user.title3')" />
     </div>
-    <div class="layout-navbars-breadcrumb-user-icon">
+    <div class="layout-navbars-breadcrumb-user-icon user-control user-control--notifications">
       <el-popover
         v-model="isShowUserNewsPopover"
         placement="bottom"
@@ -69,17 +81,25 @@
         </transition>
       </el-popover>
     </div>
-    <div class="layout-navbars-breadcrumb-user-icon mr10" @click="onScreenfullClick">
+    <div
+      class="layout-navbars-breadcrumb-user-icon user-control user-control--fullscreen mr10"
+      @click="onScreenfullClick"
+    >
       <i
         class="iconfont"
         :title="isScreenfull ? $t('message.user.title6') : $t('message.user.title5')"
         :class="!isScreenfull ? 'icon-fullscreen' : 'icon-tuichuquanping'"
       />
     </div>
-    <el-dropdown :show-timeout="70" :hide-timeout="50" @command="onDropdownCommand">
+    <el-dropdown
+      class="user-control user-control--account"
+      :show-timeout="70"
+      :hide-timeout="50"
+      @command="onDropdownCommand"
+    >
       <span class="layout-navbars-breadcrumb-user-link">
         <img :src="getUserInfos.avatar" class="layout-navbars-breadcrumb-user-link-photo mr5" />
-        {{ getUserInfos.nickName || getUserInfos.name }}
+        <span class="user-account-name">{{ getUserInfos.nickName || getUserInfos.name }}</span>
         <i class="el-icon-arrow-down el-icon--right" />
       </span>
       <el-dropdown-menu slot="dropdown">
@@ -267,6 +287,7 @@ export default {
     &-photo {
       width: 25px;
       height: 25px;
+      object-fit: cover;
       border-radius: 100%;
     }
   }

@@ -122,9 +122,5 @@ export default {
   align-items: flex-start;
   margin-left: 28px;
   width: 100%;
-
-  img {
-    width: 130px;
-  }
 }
 </style>

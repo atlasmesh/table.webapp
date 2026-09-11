@@ -10,7 +10,7 @@ export const createFormResultRequest = (data) => submitResult(data, false)
 export const publicCreateFormResultRequest = (data) => submitResult(data, true)
 // 查询数据列表
 export const listFormDataTableRequest = (data) => postRequest('/user/form/data/query', data)
-// 查询数据详情 公开接口
+// 查询数据详情（需要表单管理权限）
 export const getFormDataDetailsRequest = (dataId) => getRequest(`/user/form/data/details/${dataId}`)
 // 查询我的数据详情
 export const getFormDataViewRequest = (dataId) => getRequest(`/user/form/data/${dataId}`)

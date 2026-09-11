@@ -85,14 +85,21 @@ export default {
       })
     },
     changeDate(date, projectId) {
-      getRequest('/form/ext/getReservationTimeRangeCount', {
-        formKey: this.$route.params.key,
-        formItemId: this.$attrs.dId,
+      const formKey = this.resolveFormKey()
+      const formItemId = this.resolveFormItemId()
+      if (!formKey || !formItemId || !projectId || !date) return Promise.resolve()
+      return getRequest('/form/ext/getReservationTimeRangeCount', {
+        formKey,
+        formItemId,
         projectId: projectId,
         date: date
-      }).then((res) => {
-        this.$set(this.projectDateRangeCount, projectId, res.data)
       })
+        .then((res) => {
+          this.$set(this.projectDateRangeCount, projectId, res.data || {})
+        })
+        .catch(() => {
+          this.$set(this.projectDateRangeCount, projectId, {})
+        })
     },
     formatDate(id) {
       return this.dateValues[id]

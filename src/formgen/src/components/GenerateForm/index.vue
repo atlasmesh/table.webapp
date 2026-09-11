@@ -279,7 +279,10 @@ export default {
 }
 
 .project-form .describe-html img {
-  max-width: 780px;
+  width: auto !important;
+  max-width: 100%;
+  height: auto !important;
+  object-fit: contain;
   margin: 0px;
 }
 
@@ -343,7 +346,9 @@ export default {
     width: 80%;
   }
   .project-form .describe-html img {
-    width: 95vw !important;
+    width: auto !important;
+    max-width: 95vw;
+    height: auto !important;
   }
 }
 </style>

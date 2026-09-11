@@ -11,6 +11,11 @@ import { connectWebSocket, disconnectWebSocket } from '@/utils/webscoket.js'
 
 export default {
   name: 'Layout',
+  data() {
+    return {
+      resizeFrame: null
+    }
+  },
   components: {
     Defaults: () => import('@/layout/main/defaults.vue'),
     Classic: () => import('@/layout/main/classic.vue'),
@@ -32,8 +37,19 @@ export default {
   methods: {
     // 窗口大小改变时(适配移动端)
     onLayoutResize() {
+      if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame)
+      this.resizeFrame = requestAnimationFrame(() => {
+        this.applyLayoutResize()
+        this.resizeFrame = null
+      })
+    },
+    applyLayoutResize() {
       if (!Local.get('oldLayout')) Local.set('oldLayout', this.$store.state.themeConfig.themeConfig.layout)
-      const clientWidth = document.body.clientWidth
+      const clientWidth = window.innerWidth
+      this.$store.commit('viewport/setViewport', {
+        width: clientWidth,
+        height: window.innerHeight
+      })
       if (clientWidth < 1000) {
         this.$store.state.themeConfig.themeConfig.isCollapse = false
         this.bus.$emit('layoutMobileResize', {
@@ -50,6 +66,7 @@ export default {
   },
   beforeDestroy() {
     window.removeEventListener('resize', this.onLayoutResize)
+    if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame)
     disconnectWebSocket()
   }
 }

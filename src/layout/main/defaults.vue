@@ -1,11 +1,11 @@
 <template>
   <el-container class="layout-container">
-    <Aside />
+    <LayoutAside />
     <el-container class="flex-center layout-backtop">
-      <Header v-if="isFixedHeader" />
+      <LayoutHeader v-if="isFixedHeader" />
       <el-scrollbar ref="layoutDefaultsScrollbarRef">
-        <Header v-if="!isFixedHeader" />
-        <Main />
+        <LayoutHeader v-if="!isFixedHeader" />
+        <LayoutMain />
       </el-scrollbar>
     </el-container>
     <el-backtop target=".layout-backtop .el-scrollbar__wrap" />
@@ -13,12 +13,12 @@
 </template>
 
 <script>
-import Aside from '@/layout/component/aside.vue'
-import Header from '@/layout/component/header.vue'
-import Main from '@/layout/component/main.vue'
+import LayoutAside from '@/layout/component/aside.vue'
+import LayoutHeader from '@/layout/component/header.vue'
+import LayoutMain from '@/layout/component/main.vue'
 export default {
   name: 'LayoutDefaults',
-  components: { Aside, Header, Main },
+  components: { LayoutAside, LayoutHeader, LayoutMain },
   data() {
     return {}
   },

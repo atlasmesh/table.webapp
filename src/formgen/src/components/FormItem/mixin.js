@@ -24,6 +24,9 @@ export default {
   inject: {
     elForm: {
       default: ''
+    },
+    formRuntimeContext: {
+      default: null
     }
   },
   computed: {
@@ -46,6 +49,21 @@ export default {
   },
   mounted() {},
   methods: {
+    resolveFormKey() {
+      const contextKey =
+        this.formRuntimeContext && typeof this.formRuntimeContext.getFormKey === 'function'
+          ? this.formRuntimeContext.getFormKey()
+          : ''
+      const route = this.$route || {}
+      const query = route.query || {}
+      const params = route.params || {}
+      return contextKey || (this.item || {}).formKey || this.$attrs.formKey || query.key || params.key || ''
+    },
+    resolveFormItemId() {
+      const item = this.item || {}
+      const config = item.config || {}
+      return item.formItemId || item.vModel || config.formId || this.$attrs.formItemId || this.$attrs.dId || ''
+    },
     getOptions() {
       return this.item.config.options
     },

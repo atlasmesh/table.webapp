@@ -189,7 +189,7 @@ import { addData, delData, exportData, getData, listData, updateData } from '@/a
 import { getType, optionselect } from '@/api/system/dict/type'
 
 export default {
-  name: 'Data',
+  name: 'SystemDictData',
   data() {
     return {
       // 遮罩层

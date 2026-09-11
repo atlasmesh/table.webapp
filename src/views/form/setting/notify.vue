@@ -46,7 +46,7 @@
         <el-button type="primary" @click="saveSettingHandle"> 保存设置 </el-button>
       </div>
       <el-dialog :visible.sync="dialogSubNotifyVisible" title="微信扫描二维码订阅" width="400px">
-        <el-image :src="subNotifyWxQrCode" fit="fill" style="width: 150px; height: 150px" />
+        <el-image :src="subNotifyWxQrCode" fit="contain" style="width: 150px; height: 150px" />
       </el-dialog>
     </el-form>
     <!--    用户选择-->

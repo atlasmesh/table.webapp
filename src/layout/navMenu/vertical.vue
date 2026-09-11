@@ -53,7 +53,7 @@ export default {
     },
     // 设置左侧菜单是否展开/收起
     setIsCollapse() {
-      return document.body.clientWidth < 1000 ? false : this.$store.state.themeConfig.themeConfig.isCollapse
+      return this.$store.getters['viewport/isCompact'] ? false : this.$store.state.themeConfig.themeConfig.isCollapse
     }
   },
   watch: {
@@ -61,8 +61,7 @@ export default {
     $route: {
       handler(to) {
         this.defaultActive = to.path
-        const clientWidth = document.body.clientWidth
-        if (clientWidth < 1000) this.$store.state.themeConfig.themeConfig.isCollapse = false
+        if (this.$store.getters['viewport/isCompact']) this.$store.state.themeConfig.themeConfig.isCollapse = false
       },
       deep: true
     }

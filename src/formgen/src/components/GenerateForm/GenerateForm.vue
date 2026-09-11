@@ -64,6 +64,16 @@ export default {
   components: {
     GenerateFormItem
   },
+  provide() {
+    return {
+      formRuntimeContext: {
+        getFormKey: () => {
+          const current = this.formConfCopy || this.formConf || {}
+          return current.formKey || (this.formConf || {}).formKey || ''
+        }
+      }
+    }
+  },
   mixins: [FormValidateRule, FormLogicMixin],
   props: {
     formConf: {

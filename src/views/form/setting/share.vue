@@ -42,7 +42,7 @@
           accept=".jpg,.jpeg,.png,.gif,.bmp,.JPG,.JPEG,.PBG,.GIF,.BMP"
         >
           <div style="text-align: left">
-            <el-image :src="shareSettingForm.shareWxImgUrl" class="share-img" fit="cover ">
+            <el-image :src="shareSettingForm.shareWxImgUrl" class="share-img" fit="cover">
               <div slot="error" class="image-slot">
                 <i class="el-icon-picture-outline" />
               </div>
@@ -234,12 +234,14 @@ export default {
 .share-preview-img {
   width: 49px;
   height: 49px;
+  object-fit: cover;
   margin-left: 10px;
 }
 
 .share-user-avatar {
   width: 49px;
   height: 49px;
+  object-fit: cover;
   border-radius: 6px;
 
   position: absolute;

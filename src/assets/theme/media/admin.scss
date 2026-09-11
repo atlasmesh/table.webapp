@@ -1,0 +1,228 @@
+/*
+ * Responsive foundations for authenticated administration pages.
+ * Page components should describe intent with semantic classes; this layer
+ * owns the shared mobile behaviour for forms, tables, dialogs and pagination.
+ */
+@media screen and (max-width: 1000px) {
+  .layout-container .layout-main,
+  .layout-container .layout-scrollbar,
+  .layout-container .layout-scrollbar .el-scrollbar__wrap,
+  .layout-container .layout-scrollbar .el-scrollbar__view {
+    min-width: 0;
+  }
+
+  .layout-main .app-container {
+    padding: 16px;
+  }
+
+  .el-dialog:not(.is-fullscreen) {
+    width: min(90vw, 720px) !important;
+    max-width: calc(100vw - 32px);
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .layout-navbars-breadcrumb-index {
+    padding-right: 6px !important;
+  }
+
+  .layout-navbars-breadcrumb-index .breadcrumb-container {
+    padding: 0 8px !important;
+  }
+
+  .layout-navbars-breadcrumb-user {
+    flex: 0 0 auto;
+  }
+
+  .layout-navbars-breadcrumb-user .user-control--density,
+  .layout-navbars-breadcrumb-user .user-control--language,
+  .layout-navbars-breadcrumb-user .user-control--settings,
+  .layout-navbars-breadcrumb-user .user-control--fullscreen,
+  .layout-navbars-breadcrumb-user .user-account-name {
+    display: none !important;
+  }
+
+  .layout-navbars-breadcrumb-user .el-dropdown-link,
+  .layout-navbars-breadcrumb-user [class*='user-control--'] {
+    padding-right: 6px !important;
+    padding-left: 6px !important;
+  }
+
+  .layout-main .app-container {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    overflow-x: hidden;
+  }
+
+  .layout-main .app-container > * {
+    max-width: 100%;
+  }
+
+  .layout-main .app-container .el-form--inline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .layout-main .app-container .el-form--inline .el-form-item {
+    display: block;
+    width: 100%;
+    margin: 0;
+  }
+
+  .layout-main .app-container .el-form--inline .el-form-item__label,
+  .layout-main .app-container .mobile-stacked-form .el-form-item__label,
+  .el-dialog .el-form-item__label {
+    float: none;
+    width: auto !important;
+    padding: 0 0 6px;
+    line-height: 24px;
+    text-align: left;
+  }
+
+  .layout-main .app-container .el-form--inline .el-form-item__content,
+  .layout-main .app-container .mobile-stacked-form .el-form-item__content,
+  .el-dialog .el-form-item__content {
+    display: block;
+    margin-left: 0 !important;
+  }
+
+  .layout-main .app-container .el-form--inline .el-input,
+  .layout-main .app-container .el-form--inline .el-select,
+  .layout-main .app-container .el-form--inline .el-cascader,
+  .layout-main .app-container .el-form--inline .el-date-editor,
+  .layout-main .app-container .mobile-fluid-control,
+  .el-dialog .el-input,
+  .el-dialog .el-input-number,
+  .el-dialog .el-select,
+  .el-dialog .el-cascader,
+  .el-dialog .el-date-editor {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .el-dialog .el-row {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  .el-dialog .el-row > .el-col {
+    float: none;
+    width: 100% !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+  }
+
+  .layout-main .app-container .el-date-editor--daterange,
+  .layout-main .app-container .el-date-editor--datetimerange {
+    min-width: 0;
+  }
+
+  .layout-main .app-container .el-row.mb8 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .layout-main .app-container .el-row.mb8 > .el-col {
+    float: none;
+    width: auto !important;
+  }
+
+  .layout-main .app-container .el-row.mb8 > .top-right-btn {
+    margin-left: auto;
+  }
+
+  .layout-main .app-container .el-table {
+    width: 100% !important;
+    max-width: 100%;
+  }
+
+  .layout-main .app-container .el-table__body-wrapper,
+  .layout-main .app-container .el-table__header-wrapper {
+    overflow-x: auto !important;
+    touch-action: pan-x pan-y;
+  }
+
+  .pagination-container,
+  .project-page-view {
+    min-height: 44px;
+    padding: 10px 0 !important;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  .pagination-container .el-pagination,
+  .project-page-view .el-pagination {
+    position: static !important;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: normal;
+  }
+
+  .pagination-container .el-pagination__total,
+  .pagination-container .el-pagination__sizes,
+  .pagination-container .el-pagination__jump,
+  .project-page-view .el-pagination__total {
+    display: none !important;
+  }
+
+  .el-dialog:not(.is-fullscreen) {
+    width: calc(100vw - 24px) !important;
+    max-width: none !important;
+    margin: 12px auto !important;
+  }
+
+  .el-dialog:not(.is-fullscreen) .el-dialog__header {
+    padding: 16px 44px 12px 16px;
+  }
+
+  .el-dialog:not(.is-fullscreen) .el-dialog__body {
+    max-height: calc(100dvh - 154px);
+    padding: 12px 16px;
+    overflow: auto;
+  }
+
+  .el-dialog:not(.is-fullscreen) .el-dialog__footer {
+    padding: 10px 16px 16px;
+  }
+
+  .el-dialog .dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .el-dialog .dialog-footer .el-button + .el-button {
+    margin-left: 0;
+  }
+
+  .el-message-box {
+    width: calc(100vw - 24px) !important;
+    max-width: 420px;
+  }
+
+  .el-transfer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .el-transfer .el-transfer-panel {
+    width: 100%;
+  }
+
+  .el-transfer .el-transfer__buttons {
+    display: flex;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .el-transfer .el-transfer__button {
+    margin: 0 4px !important;
+    transform: rotate(90deg);
+  }
+}

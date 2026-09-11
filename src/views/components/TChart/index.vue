@@ -10,20 +10,23 @@ import { addListener, removeListener } from 'resize-detector'
 
 const INIT_TRIGGERS = ['theme', 'initOptions', 'autoResize']
 const REWATCH_TRIGGERS = ['manualUpdate', 'watchShallow']
+const DEFAULT_THEME_NAME = 'tduck-echarts-theme'
+
+echarts.registerTheme(DEFAULT_THEME_NAME, theme)
 
 export default {
   props: {
     option: {
       type: Object,
-      default: () => {}
+      default: () => ({})
     },
     theme: {
       type: [String, Object],
-      default: () => {}
+      default: DEFAULT_THEME_NAME
     },
     initOptions: {
       type: Object,
-      default: () => {}
+      default: () => ({})
     },
     group: {
       type: String,
@@ -49,7 +52,7 @@ export default {
   },
   watch: {
     group(group) {
-      this.chart.group = group
+      if (this.chart) this.chart.group = group
     }
   },
   created() {
@@ -71,37 +74,33 @@ export default {
     })
   },
   mounted() {
-    if (this.option) {
-      echarts.registerTheme('vab-echarts-theme', theme)
-      this.init()
-    }
+    this.bindResizeObserver()
+    this.scheduleInit()
   },
   activated() {
-    if (this.autoResize) {
-      this.chart && this.chart.resize()
-    }
+    this.scheduleInit()
+    this.$nextTick(() => this.resize())
   },
-  destroyed() {
-    if (this.chart) {
-      this.destroy()
-    }
+  beforeDestroy() {
+    this.destroy()
   },
   methods: {
     mergeOptions(option, notMerge, lazyUpdate) {
       if (this.manualUpdate) {
         this.manualOptions = option
       }
-      if (!this.chart) {
-        this.init(option)
-      } else {
-        this.delegateMethod('setOption', option, notMerge, lazyUpdate)
-      }
+      this.__pendingOption = option
+      if (!this.chart) return this.scheduleInit()
+      return this.chart.setOption(option || {}, notMerge, lazyUpdate)
     },
     appendData(params) {
       this.delegateMethod('appendData', params)
     },
     resize(option) {
-      this.delegateMethod('resize', option)
+      if (!this.chart) return this.scheduleInit()
+      if (!this.isMeasurable()) return undefined
+      this.chart.resize(option)
+      this.lastArea = this.getArea()
     },
     dispatchAction(payload) {
       this.delegateMethod('dispatchAction', payload)
@@ -131,32 +130,94 @@ export default {
       this.delegateMethod('clear')
     },
     dispose() {
-      this.delegateMethod('dispose')
+      this.disposeChart()
     },
     delegateMethod(name, ...args) {
       if (!this.chart) {
-        this.init()
+        this.scheduleInit()
+        return undefined
       }
       return this.chart[name](...args)
     },
     delegateGet(methodName) {
       if (!this.chart) {
-        this.init()
+        this.scheduleInit()
+        return undefined
       }
       return this.chart[methodName]()
     },
     getArea() {
-      return this.$el.offsetWidth * this.$el.offsetHeight
+      if (!this.$el) return 0
+      return this.$el.clientWidth * this.$el.clientHeight
+    },
+    isMeasurable() {
+      return !!(this.$el && this.$el.isConnected && this.$el.clientWidth > 0 && this.$el.clientHeight > 0)
+    },
+    scheduleInit(option) {
+      if (option !== undefined) this.__pendingOption = option
+      if (!this.$el || this.chart || this.__initFrame || this._isDestroyed) return undefined
+      this.$nextTick(() => {
+        if (this.chart || this.__initFrame || this._isDestroyed) return
+        this.__initFrame = requestAnimationFrame(() => {
+          this.__initFrame = null
+          if (this.isMeasurable()) this.init()
+        })
+      })
+      return undefined
+    },
+    cancelScheduledInit() {
+      if (!this.__initFrame) return
+      cancelAnimationFrame(this.__initFrame)
+      this.__initFrame = null
+    },
+    bindResizeObserver() {
+      if (!this.autoResize || this.__resizeHandler) return
+      this.__resizeHandler = debounce(() => {
+        const area = this.getArea()
+        if (area <= 0) return
+        if (!this.chart) {
+          this.scheduleInit()
+          return
+        }
+        if (area !== this.lastArea) this.resize()
+      }, 100)
+      if (typeof ResizeObserver !== 'undefined') {
+        this.__resizeObserver = new ResizeObserver(this.__resizeHandler)
+        this.__resizeObserver.observe(this.$el)
+      } else {
+        addListener(this.$el, this.__resizeHandler)
+        this.__usesResizeDetector = true
+      }
+    },
+    unbindResizeObserver() {
+      if (this.__resizeObserver) {
+        this.__resizeObserver.disconnect()
+        this.__resizeObserver = null
+      }
+      if (this.__usesResizeDetector && this.__resizeHandler) {
+        removeListener(this.$el, this.__resizeHandler)
+        this.__usesResizeDetector = false
+      }
+      if (this.__resizeHandler) {
+        this.__resizeHandler.cancel()
+        this.__resizeHandler = null
+      }
     },
     init(option) {
-      if (this.chart) {
-        return
+      if (this.chart) return this.chart
+      const resolvedOption = option || this.__pendingOption || this.manualOptions || this.option || {}
+      if (!this.isMeasurable()) {
+        this.__pendingOption = resolvedOption
+        this.scheduleInit()
+        return null
       }
-      const chart = echarts.init(this.$el, this.theme, this.initOptions)
+      const chart = echarts.init(this.$el, this.theme || DEFAULT_THEME_NAME, this.initOptions)
+      this.chart = chart
       if (this.group) {
         chart.group = this.group
       }
-      chart.setOption(option || this.manualOptions || this.option || {}, true)
+      chart.setOption(resolvedOption, true)
+      this.__pendingOption = null
       Object.keys(this.$listeners).forEach((event) => {
         const handler = this.$listeners[event]
         if (event.indexOf('zr:') === 0) {
@@ -165,51 +226,37 @@ export default {
           chart.on(event, handler)
         }
       })
-      if (this.autoResize) {
-        this.lastArea = this.getArea()
-        this.__resizeHandler = debounce(
-          () => {
-            if (this.lastArea === 0) {
-              this.mergeOptions({}, true)
-              this.resize()
-              this.mergeOptions(this.option || this.manualOptions || {}, true)
-            } else {
-              this.resize()
+      this.lastArea = this.getArea()
+      if (!this.__accessorsDefined) {
+        Object.defineProperties(this, {
+          width: {
+            configurable: true,
+            get: () => {
+              return this.delegateGet('getWidth')
             }
-            this.lastArea = this.getArea()
           },
-          100,
-          { leading: true }
-        )
-        addListener(this.$el, this.__resizeHandler)
+          height: {
+            configurable: true,
+            get: () => {
+              return this.delegateGet('getHeight')
+            }
+          },
+          isDisposed: {
+            configurable: true,
+            get: () => {
+              return !!this.delegateGet('isDisposed')
+            }
+          },
+          computedOptions: {
+            configurable: true,
+            get: () => {
+              return this.delegateGet('getOption')
+            }
+          }
+        })
       }
-      Object.defineProperties(this, {
-        width: {
-          configurable: true,
-          get: () => {
-            return this.delegateGet('getWidth')
-          }
-        },
-        height: {
-          configurable: true,
-          get: () => {
-            return this.delegateGet('getHeight')
-          }
-        },
-        isDisposed: {
-          configurable: true,
-          get: () => {
-            return !!this.delegateGet('isDisposed')
-          }
-        },
-        computedOptions: {
-          configurable: true,
-          get: () => {
-            return this.delegateGet('getOption')
-          }
-        }
-      })
-      this.chart = chart
+      this.__accessorsDefined = true
+      return chart
     },
     initOptionsWatcher() {
       if (this.__unwatchOptions) {
@@ -220,28 +267,31 @@ export default {
         this.__unwatchOptions = this.$watch(
           'option',
           (val, oldVal) => {
-            if (!this.chart && val) {
-              this.init()
-            } else {
-              this.chart.setOption(val, val !== oldVal)
-            }
+            this.__pendingOption = val || {}
+            if (!this.chart) return this.scheduleInit()
+            this.chart.setOption(val || {}, val !== oldVal)
           },
           { deep: !this.watchShallow }
         )
       }
     },
     destroy() {
-      if (this.autoResize) {
-        removeListener(this.$el, this.__resizeHandler)
-      }
-      this.dispose()
+      this.cancelScheduledInit()
+      this.unbindResizeObserver()
+      this.disposeChart()
+    },
+    disposeChart() {
+      if (!this.chart) return
+      const chart = this.chart
       this.chart = null
+      if (!chart.isDisposed()) chart.dispose()
     },
     refresh() {
-      if (this.chart) {
-        this.destroy()
-        this.init()
-      }
+      this.cancelScheduledInit()
+      this.unbindResizeObserver()
+      this.disposeChart()
+      this.bindResizeObserver()
+      this.scheduleInit()
     }
   },
   connect(group) {
@@ -264,7 +314,8 @@ export default {
 </script>
 <style>
 .echarts {
-  width: 600px;
+  width: 100%;
+  min-width: 0;
   height: 400px;
 }
 </style>

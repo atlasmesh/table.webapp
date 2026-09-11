@@ -1,7 +1,7 @@
 <template>
   <div class="">
     <div class="tips" v-if="srcList && srcList.length > 1">点击图片查看更多</div>
-    <el-image style="width: 100px; height: 100px" :src="url" :preview-src-list="srcList">
+    <el-image style="width: 100px; height: 100px" :src="url" :preview-src-list="srcList" fit="contain">
       <div slot="error" class="image-slot">
         <i class="el-icon-picture-outline" />
       </div>

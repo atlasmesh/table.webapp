@@ -2,12 +2,12 @@
   <el-container class="layout-container">
     <ColumnsAside />
     <div class="layout-columns-warp">
-      <Aside />
+      <LayoutAside />
       <el-container class="flex-center layout-backtop">
-        <Header v-if="isFixedHeader" />
+        <LayoutHeader v-if="isFixedHeader" />
         <el-scrollbar>
-          <Header v-if="!isFixedHeader" />
-          <Main />
+          <LayoutHeader v-if="!isFixedHeader" />
+          <LayoutMain />
         </el-scrollbar>
       </el-container>
     </div>
@@ -16,13 +16,13 @@
 </template>
 
 <script>
-import Aside from '@/layout/component/aside.vue'
-import Header from '@/layout/component/header.vue'
-import Main from '@/layout/component/main.vue'
+import LayoutAside from '@/layout/component/aside.vue'
+import LayoutHeader from '@/layout/component/header.vue'
+import LayoutMain from '@/layout/component/main.vue'
 import ColumnsAside from '@/layout/component/columnsAside.vue'
 export default {
   name: 'LayoutColumns',
-  components: { Aside, Header, Main, ColumnsAside },
+  components: { LayoutAside, LayoutHeader, LayoutMain, ColumnsAside },
   computed: {
     // 是否开启固定 header
     isFixedHeader() {

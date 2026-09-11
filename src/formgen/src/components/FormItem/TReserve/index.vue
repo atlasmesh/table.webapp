@@ -102,15 +102,22 @@ export default {
       startDate.setDate(date.getDate() - 35)
       let endDate = new Date(date)
       endDate.setDate(date.getDate() + 35)
-      getRequest('/form/ext/getReservationCount', {
-        formKey: this.$route.params.key,
-        formItemId: this.$attrs.dId,
+      const formKey = this.resolveFormKey()
+      const formItemId = this.resolveFormItemId()
+      if (!formKey || !formItemId || !this.activeName) return Promise.resolve()
+      return getRequest('/form/ext/getReservationCount', {
+        formKey,
+        formItemId,
         projectId: this.activeName,
         startDate: formatDate(startDate),
         endDate: formatDate(endDate)
-      }).then((res) => {
-        this.dateReserveCount = res.data
       })
+        .then((res) => {
+          this.dateReserveCount = res.data || {}
+        })
+        .catch(() => {
+          this.dateReserveCount = {}
+        })
     },
     //计算剩余名额
     calcQuotaWeek(project, day) {

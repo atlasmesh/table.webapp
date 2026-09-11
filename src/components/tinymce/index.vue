@@ -61,7 +61,7 @@ export default {
       entity_encoding: 'row', // 所有字符都将以非实体形式保存，避免出现部分符号变成 html 编码
       link_title: false,
       statusbar: false,
-      content_style: 'img {max-width:100%;}',
+      content_style: 'img {max-width:100%;height:auto;object-fit:contain;}',
       nonbreaking_force_tab: true,
       images_upload_handler(blobInfo, succFun, failFun) {
         uploadEditorFile(blobInfo.blob(), { url: uploadUrl, headers: uploadHeaders(getToken()) }, succFun, failFun)

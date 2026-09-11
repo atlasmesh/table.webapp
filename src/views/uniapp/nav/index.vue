@@ -175,6 +175,7 @@ export default {
 .images {
   width: 50px;
   height: 50px;
+  object-fit: contain;
 }
 .app-container {
   padding: 20px;

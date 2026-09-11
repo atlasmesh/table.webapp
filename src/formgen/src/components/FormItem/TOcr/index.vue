@@ -35,7 +35,8 @@ export default {
     }
   },
   created() {
-    this.action = getBaseUrl() + '/form/common/ocr'
+    const formKey = this.$route.params.key || this.$route.query.key || ''
+    this.action = getBaseUrl() + '/form/common/ocr?formKey=' + encodeURIComponent(formKey)
   },
   methods: {
     handleRemove(file, fileList) {

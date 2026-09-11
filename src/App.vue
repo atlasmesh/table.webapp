@@ -11,7 +11,6 @@ import { Local } from '@/utils/storage.js'
 import Setings from '@/layout/navBars/breadcrumb/setings.vue'
 import { Session } from './utils/storage'
 import { getSystemInfoConfig } from './api/system/config'
-import constants from '@/utils/constants.js'
 
 export default {
   name: 'App',
@@ -32,8 +31,6 @@ export default {
     }
   },
   mounted() {
-    console.log('当前系统版本：', constants.version)
-    console.log('0.0.1')
     this.initSetIconfont()
     this.openSetingsDrawer()
     this.getLayoutThemeConfig()

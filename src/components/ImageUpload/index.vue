@@ -18,7 +18,7 @@
         </div>
       </el-image>
       <div v-else class="image">
-        <el-image :src="value" :style="`width:150px;height:150px;`" fit="fill" />
+        <el-image :src="value" :style="`width:150px;height:150px;`" fit="contain" />
         <div class="mask">
           <div class="actions">
             <span title="预览" @click.stop="dialogVisible = true">
@@ -32,7 +32,7 @@
       </div>
     </el-upload>
     <el-dialog :visible.sync="dialogVisible" title="预览" width="800" append-to-body>
-      <img :src="value" style="display: block; max-width: 100%; margin: 0 auto" />
+      <img :src="value" class="preview-image" />
     </el-dialog>
   </div>
 </template>
@@ -102,5 +102,15 @@ export default {
   &:hover .mask {
     opacity: 1;
   }
+}
+
+.preview-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  margin: 0 auto;
 }
 </style>

@@ -8,7 +8,7 @@
         <el-table-column label="序号" align="center" type="index" width="50" />
         <template v-for="(option, index) in item.childList">
           <el-table-column :key="index" align="center">
-            <template #header="scope">
+            <template #header>
               {{ getTableColumnLabel(option) }}
             </template>
             <template #default="scope">
@@ -78,16 +78,18 @@ export default {
         confirmButtonText: '确定',
         cancelButtonText: '取消'
         // type: 'warning'
-      }).then(() => {
-        if (index !== -1) {
-          this.value.splice(index, 1)
-          // this.$message({
-          //   message: '删除成功',
-          //   type: 'success',
-          //   duration: 1000
-          // })
-        }
       })
+        .then(() => {
+          if (index !== -1) {
+            this.value.splice(index, 1)
+            // this.$message({
+            //   message: '删除成功',
+            //   type: 'success',
+            //   duration: 1000
+            // })
+          }
+        })
+        .catch(() => {})
     },
     updateDomain(index, data) {
       this.addOrUpdateVisible = true

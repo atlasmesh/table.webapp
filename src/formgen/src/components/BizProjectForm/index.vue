@@ -35,6 +35,7 @@ export default {
   data() {
     return {
       startParser: false,
+      loadError: '',
       parserKey: +new Date(),
       // 整个表单配置项
       formConf: {
@@ -93,8 +94,11 @@ export default {
       url = `/form/template/details/${this.formConf.formKey}`
     }
     // 请求表单详细数据
-    request.get(url).then((res) => {
-      if (res.data) {
+    request
+      .get(url)
+      .then((res) => {
+        if (!res || !res.data) throw new Error('表单不存在或无权访问')
+        this.loadError = ''
         // 处理逻辑表单
         let { logicTriggerRules, hiddenFormItemIds } = parserFormLogic(res.data)
         // 主题数据
@@ -109,10 +113,9 @@ export default {
           }
         }
         // 处理表单问题项
-        const fields = res.data.formItems.map((item) => {
-          const projectItem = dbDataConvertForItemJson(item)
-          return projectItem
-        })
+        const fields = (Array.isArray(res.data.formItems) ? res.data.formItems : [])
+          .map((item) => dbDataConvertForItemJson(item))
+          .filter(Boolean)
         // 是否有分页 处理分页数据
         this.pageShowHandle(fields)
         if (_.keys(this.formConf.perPageFields).length !== 0) {
@@ -133,8 +136,12 @@ export default {
         this.startParser = true
         // 加载完成后触发 给上级页面完成一些操作
         this.$emit('completed')
-      }
-    })
+      })
+      .catch((error) => {
+        this.startParser = false
+        this.loadError = (error && error.message) || '表单加载失败，请刷新后重试'
+        this.$emit('load-error', error)
+      })
   },
   methods: {
     // 分页显示数据处理

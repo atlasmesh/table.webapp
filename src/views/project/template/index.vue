@@ -144,6 +144,7 @@ export default {
 .preview-img {
   width: 90%;
   height: 130px;
+  object-fit: cover;
   margin-top: 8px;
   border-radius: 10px;
 }

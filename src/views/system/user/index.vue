@@ -292,7 +292,14 @@
           </el-col>
           <el-col :span="12">
             <el-form-item v-if="form.id == undefined" label="用户密码" prop="password">
-              <el-input v-model="form.password" maxlength="20" placeholder="请输入用户密码" type="password" />
+              <el-input
+                v-model="form.password"
+                :maxlength="passwordPolicy.maxLength"
+                placeholder="请输入用户密码"
+                show-password
+                type="password"
+              />
+              <div class="password-policy-hint">{{ passwordPolicy.message }}</div>
             </el-form-item>
           </el-col>
         </el-row>
@@ -368,7 +375,7 @@
         </el-row>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitForm"> 确 定</el-button>
+        <el-button :loading="submitting" type="primary" @click="submitForm"> 确 定</el-button>
         <el-button @click="cancel"> 取 消</el-button>
       </div>
     </el-dialog>
@@ -424,11 +431,16 @@ import { treeselect } from '@/api/system/dept'
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 import { queryDeptInPost } from '../../../api/system/dept'
+import { getPasswordPolicy, getPasswordPolicyError } from '@/utils/password-policy'
 
 export default {
   name: 'User',
   components: { Treeselect },
   data() {
+    const validatePassword = (rule, value, callback) => {
+      const message = getPasswordPolicyError(value, this.passwordLevel)
+      message ? callback(new Error(message)) : callback()
+    }
     return {
       // 遮罩层
       loading: true,
@@ -456,6 +468,8 @@ export default {
       deptName: undefined,
       // 默认密码
       initPassword: undefined,
+      passwordLevel: '1',
+      submitting: false,
       // 日期范围
       dateRange: [],
       // 状态数据字典
@@ -513,7 +527,7 @@ export default {
         nickName: [{ required: true, message: '用户昵称不能为空', trigger: 'blur' }],
         password: [
           { required: true, message: '用户密码不能为空', trigger: 'blur' },
-          { min: 5, max: 20, message: '用户密码长度必须介于 5 和 20 之间', trigger: 'blur' }
+          { validator: validatePassword, trigger: 'blur' }
         ],
         email: [
           {
@@ -538,6 +552,11 @@ export default {
       this.$refs.tree.filter(val)
     }
   },
+  computed: {
+    passwordPolicy() {
+      return getPasswordPolicy(this.passwordLevel)
+    }
+  },
   created() {
     this.getList()
     this.getTreeselect()
@@ -547,9 +566,16 @@ export default {
     this.getDicts('sys_user_sex').then((response) => {
       this.sexOptions = response.data
     })
-    this.getConfigValue('sys.user.initPassword').then((response) => {
-      this.initPassword = response.data
-    })
+    this.getConfigValue('sys.user.initPassword')
+      .then((response) => {
+        this.initPassword = response.data
+      })
+      .catch(() => {})
+    this.getConfigValue('sys.user.password.level')
+      .then((response) => {
+        this.passwordLevel = ['1', '2', '3'].includes(String(response.data)) ? String(response.data) : '1'
+      })
+      .catch(() => {})
   },
   methods: {
     /** 查询用户列表 */
@@ -659,7 +685,9 @@ export default {
         this.roleOptions = response.data.roles
         this.open = true
         this.title = '添加用户'
-        this.form.password = this.initPassword
+        this.form.password = getPasswordPolicyError(this.initPassword, this.passwordLevel)
+          ? undefined
+          : this.initPassword
       })
     },
     /** 修改按钮操作 */
@@ -697,12 +725,12 @@ export default {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         closeOnClickModal: false,
-        inputPattern: /^.{5,20}$/,
-        inputErrorMessage: '用户密码长度必须介于 5 和 20 之间'
+        inputPattern: this.passwordPolicy.pattern,
+        inputErrorMessage: this.passwordPolicy.message
       })
         .then(({ value }) => {
-          resetUserPwd(row.id, value).then((response) => {
-            this.msgSuccess('修改成功，新密码是：' + value)
+          return resetUserPwd(row.id, value).then(() => {
+            this.msgSuccess('密码修改成功')
           })
         })
         .catch(() => {})
@@ -715,21 +743,20 @@ export default {
     /** 提交按钮 */
     submitForm: function () {
       this.$refs['form'].validate((valid) => {
-        if (valid) {
-          if (this.form.id != undefined) {
-            updateUser(this.form).then((response) => {
-              this.msgSuccess('修改成功')
-              this.open = false
-              this.getList()
-            })
-          } else {
-            addUser(this.form).then((response) => {
-              this.msgSuccess('新增成功')
-              this.open = false
-              this.getList()
-            })
-          }
-        }
+        if (!valid || this.submitting) return
+
+        this.submitting = true
+        const request = this.form.id != undefined ? updateUser(this.form) : addUser(this.form)
+        request
+          .then(() => {
+            this.msgSuccess(this.form.id != undefined ? '修改成功' : '新增成功')
+            this.open = false
+            this.getList()
+          })
+          .catch(() => {})
+          .finally(() => {
+            this.submitting = false
+          })
       })
     },
     /** 删除按钮操作 */
@@ -799,3 +826,11 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+.password-policy-hint {
+  color: #909399;
+  font-size: 12px;
+  line-height: 18px;
+}
+</style>

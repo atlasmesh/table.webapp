@@ -26,7 +26,7 @@ export default {
     // 设置 logo 是否显示
     setShowLogo() {
       let { isCollapse, layout } = this.$store.state.themeConfig.themeConfig
-      return !isCollapse || layout === 'classic' || document.body.clientWidth < 1000
+      return !isCollapse || layout === 'classic' || this.$store.getters['viewport/isCompact']
     }
   },
   methods: {

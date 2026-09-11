@@ -159,6 +159,10 @@ export default {
   position: relative;
   display: inline-block;
   height: 120px;
+
+  .img-lg {
+    object-fit: cover;
+  }
 }
 
 .user-info-head:hover:after {

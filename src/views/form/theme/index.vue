@@ -53,7 +53,7 @@
           <span class="option-line-sub-title">logo设置</span>
         </el-col>
         <el-col :span="4">
-          <img v-if="userFormTheme.logoImg" :src="userFormTheme.logoImg" style="width: 30px; height: 30px" />
+          <img v-if="userFormTheme.logoImg" :src="userFormTheme.logoImg" class="setting-logo-preview" />
         </el-col>
         <el-col :offset="6" :span="8">
           <el-upload
@@ -93,7 +93,7 @@
           <span class="option-line-sub-title">上传图片</span>
         </el-col>
         <el-col :span="4">
-          <img v-if="userFormTheme.headImgUrl" :src="userFormTheme.headImgUrl" style="width: 30px; height: 30px" />
+          <img v-if="userFormTheme.headImgUrl" :src="userFormTheme.headImgUrl" class="setting-head-preview" />
         </el-col>
         <el-col :offset="6" :span="8">
           <el-upload
@@ -522,6 +522,20 @@ export default {
 
 .head-list-img-active {
   border: 2px solid rgba(11, 141, 213, 100);
+}
+
+.setting-logo-preview,
+.setting-head-preview {
+  width: 30px;
+  height: 30px;
+}
+
+.setting-logo-preview {
+  object-fit: contain;
+}
+
+.setting-head-preview {
+  object-fit: cover;
 }
 
 .theme-img-view .head-list-view-select ::after {

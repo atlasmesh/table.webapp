@@ -7,9 +7,9 @@
       :style="{ minHeight: `calc(100vh - ${headerHeight}` }"
     >
       <LayoutParentView />
-      <Footer v-if="getThemeConfig.isFooter" />
+      <LayoutFooter v-if="getThemeConfig.isFooter" />
     </el-scrollbar>
-    <Link
+    <ExternalLink
       v-if="currentRouteMeta.isLink && !currentRouteMeta.isIframe"
       :style="{ height: `calc(100vh - ${headerHeight}` }"
       :meta="currentRouteMeta"
@@ -25,15 +25,14 @@
 
 <script>
 import LayoutParentView from '@/layout/routerView/parent.vue'
-import Footer from '@/layout/footer/index.vue'
-import Link from '@/layout/routerView/link.vue'
+import LayoutFooter from '@/layout/footer/index.vue'
+import ExternalLink from '@/layout/routerView/link.vue'
 import Iframes from '@/layout/routerView/iframes.vue'
 export default {
   name: 'LayoutMain',
-  components: { LayoutParentView, Footer, Link, Iframes },
+  components: { LayoutParentView, LayoutFooter, ExternalLink, Iframes },
   data() {
     return {
-      headerHeight: '',
       currentRouteMeta: {},
       isShowLink: false
     }
@@ -42,13 +41,16 @@ export default {
     // 获取布局配置信息
     getThemeConfig() {
       return this.$store.state.themeConfig.themeConfig
+    },
+    headerHeight() {
+      const { isTagsview, layout } = this.$store.state.themeConfig.themeConfig
+      return isTagsview && layout !== 'classic' && !this.$store.getters['viewport/isMobile'] ? '84px' : '50px'
     }
   },
   watch: {
     // 监听 vuex 数据变化
     '$store.state.themeConfig.themeConfig': {
       handler(val) {
-        this.headerHeight = val.isTagsview ? '84px' : '50px'
         if (val.isFixedHeaderChange !== val.isFixedHeader) {
           if (!this.$refs.layoutScrollbarRef) return false
           this.$refs.layoutScrollbarRef.update()
@@ -66,7 +68,6 @@ export default {
     }
   },
   mounted() {
-    this.initHeaderHeight()
     this.initCurrentRouteMeta(this.$route.meta)
   },
   methods: {
@@ -77,12 +78,6 @@ export default {
       setTimeout(() => {
         this.isShowLink = true
       }, 100)
-    },
-    // 设置 main 的高度
-    initHeaderHeight() {
-      let { isTagsview } = this.$store.state.themeConfig.themeConfig
-      if (isTagsview) return (this.headerHeight = `84px`)
-      else return (this.headerHeight = `50px`)
     },
     // 子组件触发更新
     onGetCurrentRouteMeta() {

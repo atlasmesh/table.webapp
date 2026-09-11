@@ -7,6 +7,16 @@
             {{ getThemeConfig.globalTitle }}
           </h4>
           <el-form ref="loginForm" :model="loginForm" :rules="loginRules" class="login-form">
+            <el-form-item prop="tenantCode">
+              <el-input
+                v-model.trim="loginForm.tenantCode"
+                auto-complete="organization"
+                placeholder="企业代码（平台管理员可留空）"
+                prefix-icon="el-icon-office-building"
+                size="medium"
+                type="text"
+              />
+            </el-form-item>
             <el-form-item prop="username">
               <el-input
                 v-model="loginForm.username"
@@ -103,12 +113,20 @@ export default {
     return {
       cookiePassword: '',
       loginForm: {
+        tenantCode: '',
         username: '',
         password: '',
         rememberMe: false,
         uuid: ''
       },
       loginRules: {
+        tenantCode: [
+          {
+            pattern: /^$|^[a-z0-9][a-z0-9-]{1,62}$/,
+            message: '企业代码仅支持小写字母、数字和短横线，长度 2-63',
+            trigger: 'blur'
+          }
+        ],
         username: [{ required: true, trigger: 'blur', message: ' ' }],
         password: [{ required: true, trigger: 'blur', message: ' ' }]
       },
@@ -163,9 +181,11 @@ export default {
   methods: {
     getCookie() {
       const username = Cookies.get('username')
+      const tenantCode = localStorage.getItem('TENANT_CODE') || ''
       Cookies.remove('password')
       const rememberMe = Cookies.get('rememberMe')
       this.loginForm = {
+        tenantCode,
         username: username === undefined ? this.loginForm.username : username,
         password: '',
         rememberMe: rememberMe === undefined ? false : Boolean(rememberMe)
@@ -180,6 +200,13 @@ export default {
       this.$refs.loginForm.validate((valid) => {
         if (valid) {
           this.loading = true
+          const tenantCode = (this.loginForm.tenantCode || '').trim().toLowerCase()
+          this.loginForm.tenantCode = tenantCode
+          if (tenantCode) {
+            localStorage.setItem('TENANT_CODE', tenantCode)
+          } else {
+            localStorage.removeItem('TENANT_CODE')
+          }
           if (this.loginForm.rememberMe) {
             Cookies.set('username', this.loginForm.username, { expires: 30 })
             Cookies.remove('password')

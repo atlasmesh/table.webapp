@@ -43,12 +43,18 @@ export default {
     }
   },
   created() {
-    getEmpTreeRequest().then((res) => {
-      this.data = res.data
-    })
-    this.showValue = this.value.map((item) => item.nickName).join(',')
+    this.loadTree()
+    this.showValue = (Array.isArray(this.value) ? this.value : []).map((item) => item.nickName || item.name).join(',')
   },
   methods: {
+    async loadTree() {
+      try {
+        const res = await getEmpTreeRequest()
+        this.data = Array.isArray(res.data) ? res.data : []
+      } catch (_) {
+        this.data = []
+      }
+    },
     isDisabled(data, node) {
       if (_.startsWith(data.id, 'dept')) {
         return true
@@ -60,7 +66,6 @@ export default {
       this.dialogVisible = true
     },
     handleSubmit() {
-      console.log(this.$refs.empTree.getCheckedNodes(false))
       this.changeValue = this.$refs.empTree
         .getCheckedNodes(true)
         .filter((item) => !item.id.startsWith('dept'))

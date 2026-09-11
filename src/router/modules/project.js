@@ -10,7 +10,7 @@ export default [
   },
   {
     path: '/project/public/data',
-    meta: { requireLogin: false },
+    meta: { requireLogin: true },
     component: (resolve) => require(['@/views/form/data/PublicData'], resolve)
   },
   {

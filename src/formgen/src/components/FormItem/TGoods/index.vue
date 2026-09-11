@@ -5,7 +5,7 @@
         <el-card class="p15">
           <el-carousel v-if="showGoodsPhoto" height="150px" direction="vertical">
             <el-carousel-item v-for="goodsImg in goods.imgList" :key="goodsImg.url">
-              <el-image class="goods-img" :src="goodsImg.url">
+              <el-image class="goods-img" :src="goodsImg.url" fit="contain">
                 <div slot="error" class="goods-image-slot">
                   <i class="el-icon-picture-outline" />
                 </div>
@@ -93,20 +93,19 @@ export default {
   },
   methods: {
     queryGoodsSellQuantity() {
-      getRequest('/form/ext/queryGoodsSellQuantity', {
-        formKey: this.$route.params.key,
-        formItemId: this.$attrs.formItemId
-      }).then((res) => {
-        let data = res.data
-        this.goodsList.forEach((goods, index) => {
-          let remainInventory = goods.inventory
-          if (data[goods.id]) {
-            remainInventory = goods.inventory - data[goods.id]
-          }
-          goods.remainInventory = remainInventory
-          this.$set(this.goodsList, index, goods)
+      const formKey = this.resolveFormKey()
+      const formItemId = this.resolveFormItemId()
+      if (!formKey || !formItemId) return Promise.resolve()
+      return getRequest('/form/ext/queryGoodsSellQuantity', { formKey, formItemId })
+        .then((res) => {
+          const data = res.data || {}
+          this.goodsList.forEach((goods, index) => {
+            const sold = Number(data[goods.id]) || 0
+            goods.remainInventory = Math.max(0, Number(goods.inventory || 0) - sold)
+            this.$set(this.goodsList, index, goods)
+          })
         })
-      })
+        .catch(() => {})
     },
     getPrice(goods) {
       return (goods.count * goods.price).toFixed(2)

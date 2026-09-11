@@ -1,11 +1,11 @@
 <template>
   <el-container class="layout-container flex-center">
-    <Header />
+    <LayoutHeader />
     <el-container class="layout-mian-height-50">
-      <Aside />
+      <LayoutAside />
       <div class="flex-center layout-backtop">
         <TagsView v-if="getThemeConfig.isTagsview" />
-        <Main />
+        <LayoutMain />
       </div>
     </el-container>
     <el-backtop target=".layout-backtop .el-main .el-scrollbar__wrap" />
@@ -13,13 +13,13 @@
 </template>
 
 <script>
-import Aside from '@/layout/component/aside.vue'
-import Header from '@/layout/component/header.vue'
-import Main from '@/layout/component/main.vue'
+import LayoutAside from '@/layout/component/aside.vue'
+import LayoutHeader from '@/layout/component/header.vue'
+import LayoutMain from '@/layout/component/main.vue'
 import TagsView from '@/layout/navBars/tagsView/tagsView.vue'
 export default {
   name: 'LayoutClassic',
-  components: { Aside, Header, Main, TagsView },
+  components: { LayoutAside, LayoutHeader, LayoutMain, TagsView },
   computed: {
     // 获取布局配置信息
     getThemeConfig() {

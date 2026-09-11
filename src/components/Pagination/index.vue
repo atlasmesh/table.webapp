@@ -4,9 +4,9 @@
       :background="background"
       :current-page.sync="currentPage"
       :page-size.sync="size"
-      :layout="layout"
+      :layout="effectiveLayout"
       :page-sizes="sizes"
-      :pager-count="pagerCount"
+      :pager-count="effectivePagerCount"
       :total="total"
       v-bind="$attrs"
       @size-change="handleSizeChange"
@@ -42,7 +42,7 @@ export default {
     // 移动端页码按钮的数量端默认值5
     pagerCount: {
       type: Number,
-      default: document.body.clientWidth < 992 ? 5 : 7
+      default: 7
     },
     layout: {
       type: String,
@@ -62,6 +62,15 @@ export default {
     }
   },
   computed: {
+    isMobile() {
+      return this.$store.getters['viewport/isMobile']
+    },
+    effectiveLayout() {
+      return this.isMobile ? 'prev, pager, next' : this.layout
+    },
+    effectivePagerCount() {
+      return this.isMobile ? 5 : this.pagerCount
+    },
     currentPage: {
       get() {
         return this.page

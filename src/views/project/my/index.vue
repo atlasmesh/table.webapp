@@ -2,57 +2,46 @@
   <div class="app-container">
     <div class="form-container">
       <div class="filter-view">
-        <el-form ref="form" label-width="100px">
-          <el-form-item label="项目更新时间">
-            <el-row>
-              <el-col :span="10" :xs="24" :sm="24" :md="10" class="mb5">
+        <el-form ref="form" class="project-filter-form mobile-stacked-form" label-width="100px">
+          <el-form-item class="project-search-row" label="项目更新时间">
+            <el-row :gutter="12">
+              <el-col :span="10" :xs="24" :sm="24" :md="10" class="project-date-filter mb5">
                 <el-date-picker
                   v-model="queryParams.beginDateTime"
+                  class="project-date-input mobile-fluid-control"
                   placeholder="选择开始时间"
-                  style="width: 40%"
                   type="datetime"
                   value-format="yyyy-MM-dd HH:mm:ss"
                 />
-                至
+                <span class="project-date-separator">至</span>
                 <el-date-picker
                   v-model="queryParams.endDateTime"
                   :default-time="'23:59:59'"
+                  class="project-date-input mobile-fluid-control"
                   placeholder="选择结束时间"
-                  style="width: 40%"
                   type="datetime"
                   value-format="yyyy-MM-dd HH:mm:ss"
                 />
               </el-col>
-              <el-col :span="14" :xs="24" :sm="24" :md="14">
+              <el-col :span="14" :xs="24" :sm="24" :md="14" class="project-name-filter">
                 <el-input
                   v-model="queryParams.name"
                   placeholder="请输入项目名称"
-                  class="project_my_input_search"
-                  style="width: 78%"
+                  class="project_my_input_search mobile-fluid-control"
                   type="text"
                 />
-                <el-button
-                  class="ml-20"
-                  icon="el-icon-search"
-                  type="primary"
-                  style="border-bottom-left-radius: 0; border-top-left-radius: 0"
-                  @click="queryProjectPage"
-                >
+                <el-button class="project-search-button" icon="el-icon-search" type="primary" @click="queryProjectPage">
                   查询
                 </el-button>
               </el-col>
             </el-row>
           </el-form-item>
-          <el-row>
-            <el-col :span="5">
-              <el-button class="ml-20" icon="el-icon-plus" type="primary" @click="createFormVisible = true">
-                创建表单
-              </el-button>
-              <el-button class="ml-20 el-button" icon="el-icon-folder-add" @click="createFolderVisible = true">
-                创建文件夹
-              </el-button>
+          <el-row class="project-filter-actions" :gutter="12">
+            <el-col :span="5" :xs="24" :sm="12" class="project-create-actions">
+              <el-button icon="el-icon-plus" type="primary" @click="createFormVisible = true"> 创建表单 </el-button>
+              <el-button icon="el-icon-folder-add" @click="createFolderVisible = true"> 创建文件夹 </el-button>
             </el-col>
-            <el-col :span="8">
+            <el-col :span="8" :xs="24" :sm="12" class="project-filter-group">
               <el-form-item label="项目状态">
                 <el-radio-group
                   v-model="queryParams.status"
@@ -70,7 +59,7 @@
                 </el-radio-group>
               </el-form-item>
             </el-col>
-            <el-col :span="7">
+            <el-col :span="7" :xs="24" :sm="12" class="project-filter-group">
               <el-form-item label="表单类型">
                 <el-radio-group
                   v-model="queryParams.type"
@@ -88,7 +77,7 @@
                 </el-radio-group>
               </el-form-item>
             </el-col>
-            <el-col :span="4">
+            <el-col :span="4" :xs="24" :sm="12" class="project-view-switch">
               <el-form-item>
                 <el-button-group>
                   <el-button
@@ -142,6 +131,7 @@
           v-if="total > 10"
           :current-page.sync="queryParams.current"
           :page-size.sync="queryParams.size"
+          :pager-count="$store.getters['viewport/isMobile'] ? 5 : 7"
           :total="total"
           background
           layout="total, prev, pager, next"
@@ -422,8 +412,142 @@ export default {
 }
 
 .form-container {
-  width: 1280px;
+  width: min(1280px, 100%);
   margin: 0 auto;
+}
+
+.project-date-filter,
+.project-name-filter,
+.project-create-actions {
+  display: flex;
+  align-items: center;
+}
+
+.project-date-input {
+  width: calc(50% - 18px);
+}
+
+.project-date-separator {
+  flex: 0 0 36px;
+  text-align: center;
+}
+
+.project-name-filter .project_my_input_search {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.project-search-button {
+  flex: 0 0 auto;
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.project-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 12px;
+}
+
+.project-create-actions {
+  gap: 10px;
+}
+
+.project-create-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+.project-filter-group ::v-deep .el-form-item,
+.project-view-switch ::v-deep .el-form-item {
+  margin-bottom: 0;
+}
+
+@media screen and (max-width: 767px) {
+  .filter-view {
+    padding: 0;
+  }
+
+  .project-search-row {
+    margin-bottom: 12px;
+  }
+
+  .project-search-row ::v-deep > .el-form-item__content > .el-row,
+  .project-filter-actions {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  .project-search-row ::v-deep > .el-form-item__content > .el-row > .el-col,
+  .project-filter-actions > .el-col {
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+  }
+
+  .project-date-filter,
+  .project-name-filter,
+  .project-create-actions {
+    width: 100%;
+  }
+
+  .project-date-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  }
+
+  .project-name-filter .project_my_input_search {
+    flex: 1 1 0;
+    width: 0 !important;
+    min-width: 0;
+  }
+
+  .project-date-separator {
+    min-width: 0;
+    text-align: center;
+  }
+
+  .project-create-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .project-create-actions .el-button {
+    width: 100%;
+  }
+
+  .project-filter-actions {
+    align-items: stretch;
+  }
+
+  .project-filter-group ::v-deep .el-form-item,
+  .project-view-switch ::v-deep .el-form-item {
+    margin-bottom: 0;
+  }
+
+  .project-filter-group ::v-deep .el-radio-group {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .project-filter-group ::v-deep .el-radio-button {
+    flex: 1 0 auto;
+  }
+
+  .project-view-switch ::v-deep .el-form-item__content {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .form-breadcrumb {
+    margin: 14px 0;
+  }
+
+  .project-page-view {
+    margin-top: 16px;
+  }
 }
 
 .project-page-view {

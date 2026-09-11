@@ -147,6 +147,16 @@ request.interceptors.response.use(
   },
   (error) => {
     if (error.response && error.response.status === 401) {
+      const isLoginRequest = error.config && error.config.url === '/login'
+      if (isLoginRequest) {
+        const responseMessage = error.response.data && error.response.data.msg
+        Message({
+          message: responseMessage || '账号、密码或企业代码不正确',
+          type: 'error',
+          duration: 3000
+        })
+        return Promise.reject(error)
+      }
       expireAuthentication()
       return Promise.reject(error)
     }
@@ -154,8 +164,11 @@ request.interceptors.response.use(
     if (!silent) {
       console.log('err' + error)
     }
+    const responseMessage = error.response && error.response.data && error.response.data.msg
     let { message } = error
-    if (message == 'Network Error') {
+    if (responseMessage) {
+      message = responseMessage
+    } else if (message == 'Network Error') {
       message = '后端接口连接异常'
     } else if (message.includes('timeout')) {
       message = '系统接口请求超时'

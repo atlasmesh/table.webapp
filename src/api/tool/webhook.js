@@ -33,3 +33,34 @@ export function sendTestWebHook(data) {
     data: data
   })
 }
+
+export function getWebHookEvents(sourceType, sourceId) {
+  return request({
+    url: '/webhook/config/events',
+    method: 'get',
+    params: { sourceType, sourceId, current: 1, size: 20 }
+  })
+}
+
+export function replayWebHookEvent(eventId) {
+  return request({
+    url: `/webhook/config/event/${eventId}/replay`,
+    method: 'post'
+  })
+}
+
+export function rotateWebHookSigningKey(sourceType, sourceId, graceHours = 24) {
+  return request({
+    url: '/webhook/config/signing/rotate',
+    method: 'post',
+    params: { sourceType, sourceId, graceHours }
+  })
+}
+
+export function revokePreviousWebHookSigningKey(sourceType, sourceId) {
+  return request({
+    url: '/webhook/config/signing/previous',
+    method: 'delete',
+    params: { sourceType, sourceId }
+  })
+}

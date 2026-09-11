@@ -8,6 +8,7 @@ import tagsViewRoutes from './modules/tagsViewRoutes'
 import themeConfig from './modules/themeConfig'
 import workflow from './modules/workflow'
 import form from './modules/form'
+import viewport from './modules/viewport'
 
 Vue.use(Vuex)
 
@@ -19,7 +20,8 @@ const store = new Vuex.Store({
     tagsViewRoutes,
     themeConfig,
     workflow,
-    form
+    form,
+    viewport
   },
   getters
 })

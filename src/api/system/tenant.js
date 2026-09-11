@@ -61,6 +61,75 @@ export function restoreTenant(tenantId, confirmTenantCode) {
   })
 }
 
+export function listTenantMembers(tenantId, query) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/page`,
+    method: 'get',
+    params: query
+  })
+}
+
+export function getTenantMemberOptions(tenantId) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/options`,
+    method: 'get'
+  })
+}
+
+export function getTenantDepartmentPosts(tenantId, deptId) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/department-posts`,
+    method: 'get',
+    params: { deptId }
+  })
+}
+
+export function getTenantMember(tenantId, userId) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/${userId}`,
+    method: 'get'
+  })
+}
+
+export function createTenantMember(tenantId, data) {
+  return request({
+    url: `/system/tenant/${tenantId}/members`,
+    method: 'post',
+    data
+  })
+}
+
+export function updateTenantMember(tenantId, userId, data) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/${userId}`,
+    method: 'put',
+    data
+  })
+}
+
+export function updateTenantMemberStatus(tenantId, userId, status) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/${userId}/status`,
+    method: 'put',
+    data: { status }
+  })
+}
+
+export function resetTenantMemberPassword(tenantId, userId, password) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/${userId}/password`,
+    method: 'put',
+    data: { password }
+  })
+}
+
+export function deleteTenantMember(tenantId, userId) {
+  return request({
+    url: `/system/tenant/${tenantId}/members/${userId}`,
+    method: 'delete'
+  })
+}
+
 export function listTenantPlans(query) {
   return request({
     url: '/system/tenant/plan/page',

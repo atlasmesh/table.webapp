@@ -1,5 +1,5 @@
 <template>
-  <el-carousel classs="t-form-carousel" :height="`${config.height ? config.height : 300}px`">
+  <el-carousel class="t-form-carousel" :height="`${config.height ? config.height : 300}px`">
     <el-carousel-item v-for="(option, index) in getOptions()" :key="index">
       <p class="text-center">
         {{ item.label }}

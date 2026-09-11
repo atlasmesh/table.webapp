@@ -7,11 +7,14 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
 
 test('remember username removes old password cookie and never decrypts it', () => {
   const source = read('src/views/login/index.vue')
-  const body = source.match(/getCookie\(\) \{([\s\S]*?)\n    \},/)[1]
+  const body = source.match(/getCookie\(\)\s+\{([\s\S]*?)\n\s{4}\},/)[1]
   const cookies = { username: 'member', password: 'legacy-secret', rememberMe: 'true' }
   const Cookies = { get: key => cookies[key], remove: key => delete cookies[key] }
+  const storage = { TENANT_CODE: 'test' }
+  const localStorage = { getItem: key => storage[key] }
   const page = { loginForm: { username: '', password: 'old-memory-value' } }
-  new Function('Cookies', body).call(page, Cookies)
+  new Function('Cookies', 'localStorage', body).call(page, Cookies, localStorage)
+  assert.equal(page.loginForm.tenantCode, 'test')
   assert.equal(page.loginForm.username, 'member')
   assert.equal(page.loginForm.password, '')
   assert.equal(cookies.password, undefined)
@@ -45,4 +48,14 @@ test('local logout clears role and permission snapshots', () => {
   const source = read('src/store/modules/user.js').split('FedLogOut({ commit })')[1]
   assert.match(source, /commit\('SET_ROLES', \[\]\)/)
   assert.match(source, /commit\('SET_PERMISSIONS', \[\]\)/)
+})
+
+test('public form tools bind costly requests to the current form', () => {
+  const phone = read('src/formgen/src/components/FormItem/PhoneVerification/mixin.js')
+  const ocr = read('src/formgen/src/components/FormItem/TOcr/index.vue')
+  const routes = read('src/router/modules/project.js')
+  assert.match(phone, /phone\/code\/check\?formKey=/)
+  assert.match(phone, /postRequest\(['"]\/form\/common\/phone\/code['"],\s*\{\s*phoneNumber:\s*this\.phoneValidateForm\.phoneNumber,\s*formKey/)
+  assert.match(ocr, /\/form\/common\/ocr\?formKey=/)
+  assert.match(routes, /path:\s*['"]\/project\/public\/data['"][\s\S]*?requireLogin:\s*true/)
 })

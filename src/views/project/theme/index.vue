@@ -73,6 +73,7 @@
             style="width: 100px; height: 50px"
             :src="scope.row.headImgUrl"
             :preview-src-list="[scope.row.headImgUrl]"
+            fit="cover"
           />
         </template>
       </el-table-column>
@@ -83,6 +84,7 @@
               style="width: 100px; height: 50px"
               :src="scope.row.backgroundImg"
               :preview-src-list="[scope.row.backgroundImg]"
+              fit="cover"
             /> </template
           ><template v-else>
             <p>未配置背景图片</p>

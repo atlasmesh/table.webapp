@@ -38,12 +38,18 @@ export default {
     }
   },
   created() {
-    getDeptTreeRequest().then((res) => {
-      this.data = res.data
-    })
-    this.showValue = this.value.map((item) => item.name)
+    this.loadTree()
+    this.showValue = (Array.isArray(this.value) ? this.value : []).map((item) => item.name).join(',')
   },
   methods: {
+    async loadTree() {
+      try {
+        const res = await getDeptTreeRequest()
+        this.data = Array.isArray(res.data) ? res.data : []
+      } catch (_) {
+        this.data = []
+      }
+    },
     isDisabled(data, node) {
       return false
     },

@@ -21,16 +21,19 @@
             <el-form-item prop="password" label="密码">
               <el-input
                 v-model="registerForm.password"
+                :maxlength="passwordPolicy.maxLength"
                 type="password"
                 auto-complete="off"
                 show-password
                 placeholder="密码"
                 @keyup.enter.native="handleRegister"
               />
+              <div class="password-policy-hint">{{ passwordPolicy.message }}</div>
             </el-form-item>
             <el-form-item prop="confirmPassword" label="确认密码">
               <el-input
                 v-model="registerForm.confirmPassword"
+                :maxlength="passwordPolicy.maxLength"
                 type="password"
                 auto-complete="off"
                 show-password
@@ -80,6 +83,7 @@
 <script>
 import DictSelect from '../components/DictSelect'
 import { register } from '../api/login'
+import { getPasswordPolicy, getPasswordPolicyError } from '@/utils/password-policy'
 
 export default {
   name: 'Register',
@@ -92,8 +96,13 @@ export default {
         callback()
       }
     }
+    const validatePassword = (rule, value, callback) => {
+      const message = getPasswordPolicyError(value, this.passwordLevel)
+      message ? callback(new Error(message)) : callback()
+    }
     return {
       cookiePassword: '',
+      passwordLevel: '1',
       registerForm: {
         userName: '',
         nickName: '',
@@ -110,13 +119,13 @@ export default {
         ],
         password: [
           { required: true, trigger: 'blur', message: '请输入您的密码' },
-          { min: 5, max: 20, message: '用户密码长度必须介于 5 和 20 之间', trigger: 'blur' }
+          { validator: validatePassword, trigger: 'blur' }
         ],
         confirmPassword: [
           { required: true, trigger: 'blur', message: '请再次输入您的密码' },
           { required: true, validator: equalToPassword, trigger: 'blur' }
         ],
-        email: [{ type: 'email', message: "'请输入正确的邮箱地址", trigger: ['blur', 'change'] }],
+        email: [{ type: 'email', message: '请输入正确的邮箱地址', trigger: ['blur', 'change'] }],
         phonenumber: [{ pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/, message: '请输入正确的手机号码', trigger: 'blur' }]
       },
       loading: false
@@ -136,9 +145,18 @@ export default {
         }
       }
       return {}
+    },
+    passwordPolicy() {
+      return getPasswordPolicy(this.passwordLevel)
     }
   },
-  created() {},
+  created() {
+    this.getConfigValue('sys.user.password.level')
+      .then((response) => {
+        this.passwordLevel = ['1', '2', '3'].includes(String(response.data)) ? String(response.data) : '1'
+      })
+      .catch(() => {})
+  },
   methods: {
     handleRegister() {
       this.$refs.registerForm.validate((valid) => {
@@ -237,6 +255,12 @@ export default {
       }
     }
   }
+}
+
+.password-policy-hint {
+  color: #909399;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 @media screen and (max-width: 500px) {

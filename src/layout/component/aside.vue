@@ -1,5 +1,5 @@
 <template>
-  <el-aside v-if="clientWidth > 1000" class="layout-aside" :class="setCollapseWidth">
+  <el-aside v-if="!isCompact" class="layout-aside" :class="setCollapseWidth">
     <Logo v-if="setShowLogo" />
     <el-scrollbar class="flex-auto">
       <Vertical :menu-list="menuList" :class="setCollapseWidth" />
@@ -23,8 +23,7 @@ export default {
   components: { Vertical, Logo },
   data() {
     return {
-      menuList: [],
-      clientWidth: ''
+      menuList: []
     }
   },
   computed: {
@@ -58,16 +57,15 @@ export default {
     // 获取布局配置信息
     getThemeConfig() {
       return this.$store.state.themeConfig.themeConfig
+    },
+    isCompact() {
+      return this.$store.getters['viewport/isCompact']
     }
   },
   created() {
-    this.initMenuFixed(document.body.clientWidth)
     this.setFilterRoutes()
     this.bus.$on('setSendColumnsChildren', (res) => {
       this.menuList = res.children
-    })
-    this.bus.$on('layoutMobileResize', (res) => {
-      this.initMenuFixed(res.clientWidth)
     })
   },
   methods: {
@@ -85,10 +83,6 @@ export default {
           if (item.children) item.children = this.filterRoutesFun(item.children)
           return item
         })
-    },
-    // 设置菜单导航是否固定（移动端）
-    initMenuFixed(clientWidth) {
-      this.clientWidth = clientWidth
     }
   }
 }

@@ -5,7 +5,7 @@
   <div :id="value" :name="value" class="form-table-index mobile-t-sub-form">
     <div v-for="(valueItem, index) in value" class="card" :key="index">
       <van-cell class="block-title" :title="`序号：${index + 1}`">
-        <template scope="value">
+        <template>
           <el-button @click="updateDomain(index, valueItem)" type="text">修改</el-button>
           <el-button @click="copyDomain(valueItem)" type="text">复制</el-button>
           <el-button @click="removeDomain(index)" type="text">删除</el-button>
@@ -85,16 +85,18 @@ export default {
         confirmButtonText: '确定',
         cancelButtonText: '取消'
         // type: 'warning'
-      }).then(() => {
-        if (index !== -1) {
-          this.value.splice(index, 1)
-          // this.$message({
-          //   message: '删除成功',
-          //   type: 'success',
-          //   duration: 1000
-          // })
-        }
       })
+        .then(() => {
+          if (index !== -1) {
+            this.value.splice(index, 1)
+            // this.$message({
+            //   message: '删除成功',
+            //   type: 'success',
+            //   duration: 1000
+            // })
+          }
+        })
+        .catch(() => {})
     },
     updateDomain(index, data) {
       this.addOrUpdateVisible = true

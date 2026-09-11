@@ -19,6 +19,8 @@ export default {
 .docs-content-body {
   img {
     max-width: 100%;
+    height: auto !important;
+    object-fit: contain;
   }
 }
 </style>

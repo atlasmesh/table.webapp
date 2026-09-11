@@ -4,13 +4,26 @@
       <el-input v-model="user.oldPassword" placeholder="请输入旧密码" type="password" />
     </el-form-item>
     <el-form-item label="新密码" prop="newPassword">
-      <el-input v-model="user.newPassword" placeholder="请输入新密码" type="password" />
+      <el-input
+        v-model="user.newPassword"
+        :maxlength="passwordPolicy.maxLength"
+        placeholder="请输入新密码"
+        show-password
+        type="password"
+      />
+      <div class="password-policy-hint">{{ passwordPolicy.message }}</div>
     </el-form-item>
     <el-form-item label="确认密码" prop="confirmPassword">
-      <el-input v-model="user.confirmPassword" placeholder="请确认密码" type="password" />
+      <el-input
+        v-model="user.confirmPassword"
+        :maxlength="passwordPolicy.maxLength"
+        placeholder="请确认密码"
+        show-password
+        type="password"
+      />
     </el-form-item>
     <el-form-item>
-      <el-button size="mini" type="primary" @click="submit"> 保存 </el-button>
+      <el-button :loading="submitting" size="mini" type="primary" @click="submit"> 保存 </el-button>
       <el-button size="mini" type="danger" @click="close"> 关闭 </el-button>
     </el-form-item>
   </el-form>
@@ -19,6 +32,7 @@
 <script>
 import { updateUserPwd } from '@/api/system/user'
 import { encrypt } from '@/utils/jsencrypt'
+import { getPasswordPolicy, getPasswordPolicyError } from '@/utils/password-policy'
 
 export default {
   data() {
@@ -29,7 +43,13 @@ export default {
         callback()
       }
     }
+    const validatePassword = (rule, value, callback) => {
+      const message = getPasswordPolicyError(value, this.passwordLevel)
+      message ? callback(new Error(message)) : callback()
+    }
     return {
+      passwordLevel: '1',
+      submitting: false,
       user: {
         oldPassword: undefined,
         newPassword: undefined,
@@ -40,7 +60,7 @@ export default {
         oldPassword: [{ required: true, message: '旧密码不能为空', trigger: 'blur' }],
         newPassword: [
           { required: true, message: '新密码不能为空', trigger: 'blur' },
-          { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
+          { validator: validatePassword, trigger: 'blur' }
         ],
         confirmPassword: [
           { required: true, message: '确认密码不能为空', trigger: 'blur' },
@@ -49,14 +69,32 @@ export default {
       }
     }
   },
+  computed: {
+    passwordPolicy() {
+      return getPasswordPolicy(this.passwordLevel)
+    }
+  },
+  created() {
+    this.getConfigValue('sys.user.password.level')
+      .then((response) => {
+        this.passwordLevel = ['1', '2', '3'].includes(String(response.data)) ? String(response.data) : '1'
+      })
+      .catch(() => {})
+  },
   methods: {
     submit() {
       this.$refs['form'].validate((valid) => {
-        if (valid) {
-          updateUserPwd(encrypt(this.user.oldPassword), encrypt(this.user.newPassword)).then((response) => {
+        if (!valid || this.submitting) return
+
+        this.submitting = true
+        updateUserPwd(encrypt(this.user.oldPassword), encrypt(this.user.newPassword))
+          .then(() => {
             this.msgSuccess('修改成功')
           })
-        }
+          .catch(() => {})
+          .finally(() => {
+            this.submitting = false
+          })
       })
     },
     close() {
@@ -66,3 +104,11 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+.password-policy-hint {
+  color: #909399;
+  font-size: 12px;
+  line-height: 18px;
+}
+</style>

@@ -7,7 +7,7 @@ export default {
       // 总投票数
       totalVote: 0, // 投票详情
       //旧的投票详情
-      oldVoteList: [{}],
+      oldVoteList: [],
       //计算后的投票详情
       voteList: []
     }
@@ -16,8 +16,8 @@ export default {
     // 投票数改变
     voteList: {
       handler(newVal, oldVal) {
-        this.totalVote = newVal.reduce((total, item) => {
-          return total + item.quantity
+        this.totalVote = (Array.isArray(newVal) ? newVal : []).reduce((total, item) => {
+          return total + (Number(item.quantity) || 0)
         }, 0)
       },
       deep: true,
@@ -33,13 +33,19 @@ export default {
   },
   methods: {
     getVoteList() {
-      getRequest('/form/ext/getVoteCount', {
-        formKey: this.$route.params.key,
-        formItemId: this.item.formItemId
-      }).then((res) => {
-        this.oldVoteList = res.data
-        this.voteList = this.oldVoteList
-      })
+      const formKey = this.resolveFormKey()
+      const formItemId = this.resolveFormItemId()
+      if (!formKey || !formItemId) return Promise.resolve()
+      return getRequest('/form/ext/getVoteCount', { formKey, formItemId })
+        .then((res) => {
+          const voteList = Array.isArray(res.data) ? res.data : []
+          this.oldVoteList = voteList
+          this.voteList = voteList
+        })
+        .catch(() => {
+          this.oldVoteList = []
+          this.voteList = []
+        })
     },
     /**
      * 单选

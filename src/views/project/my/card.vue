@@ -1,7 +1,7 @@
 <template>
   <div class="project-card-container">
-    <el-row v-if="projectList.length" :gutter="30">
-      <el-col v-for="p in projectList" :key="p.id" :span="4.5">
+    <div v-if="projectList.length" class="project-card-grid">
+      <div v-for="p in projectList" :key="p.id" class="project-card-item">
         <!--    文件夹-->
         <el-card v-if="p.type == '3'" :key="p.id" :body-style="{ padding: '0px', position: 'static' }">
           <div class="body" @click="$emit('enterFolder', p)">
@@ -53,7 +53,6 @@
           </div>
 
           <div class="btns">
-            <div class="split-line" />
             <el-button type="text" @click="toProjectHandle(p, 'editor')"> 编辑 </el-button>
             <el-button type="text" @click="publishForm(p.formKey)"> 发布 </el-button>
             <el-button type="text" v-if="p.status == 2" @click.native="stopProject(p.formKey)"> 停止 </el-button>
@@ -77,8 +76,8 @@
             <el-button type="text" @click.native="handleCopyForm(p)"> 复制</el-button>
           </div>
         </el-card>
-      </el-col>
-    </el-row>
+      </div>
+    </div>
     <div v-if="projectList.length == 0">
       <el-empty slot="empty" description="暂无数据" />
     </div>
@@ -155,23 +154,31 @@ export default {
 
 <style lang="scss" scoped>
 .project-card-container {
-  //width: 950px;
   margin: 20px auto;
 
+  .project-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 16px;
+  }
+
   .el-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     border-radius: 4px;
     position: relative;
 
     .body {
       padding: 10px;
       height: 150px;
-      width: 280px;
+      width: 100%;
       text-align: center;
     }
   }
 
-  .el-col {
-    margin-bottom: 10px;
+  .project-card-item {
+    min-width: 0;
     text-align: left;
 
     .form-type {
@@ -256,19 +263,23 @@ export default {
       margin-top: 20px;
     }
 
-    .el-button--medium {
-      margin-left: 5px !important;
-    }
     .btns {
       color: rgba(144, 147, 153, 100);
-      position: absolute;
+      position: static;
       width: 100%;
-      margin: 0;
-      padding: 0;
-      bottom: 0;
-      display: block;
-      border: none;
+      margin-top: auto;
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0 10px;
+      border-top: 1px solid #e7e7e7;
       text-align: center;
+    }
+
+    .btns .el-button + .el-button {
+      margin-left: 0;
     }
 
     .el-button--text {
@@ -279,16 +290,21 @@ export default {
     .el-button--text:hover {
       color: #409eff;
     }
+  }
+}
 
-    .split-line {
-      text-align: center;
-      margin-top: 100px;
-      width: 100%;
-      border-bottom: 1px solid #e7e7e7;
+@media screen and (max-width: 767px) {
+  .project-card-container {
+    margin: 14px auto;
+
+    .project-card-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
     }
 
-    &:hover .btns {
-      display: block;
+    .project-card-item .body {
+      height: auto;
+      min-height: 132px;
     }
   }
 }

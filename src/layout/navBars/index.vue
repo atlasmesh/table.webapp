@@ -18,7 +18,7 @@ export default {
     // 设置是否显示 tagsView
     setShowTagsView() {
       let { layout, isTagsview } = this.$store.state.themeConfig.themeConfig
-      return layout !== 'classic' && isTagsview
+      return layout !== 'classic' && isTagsview && !this.$store.getters['viewport/isMobile']
     }
   }
 }

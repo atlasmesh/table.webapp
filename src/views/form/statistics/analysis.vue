@@ -4,30 +4,35 @@
     <div v-if="list.length && list.length !== 0">
       <div v-for="(item, index) in list" :key="index">
         <div class="content">
-          <div>
-            <span>图表类型：</span>
-            <el-select v-model="item.chartType" placeholder="请选择">
-              <el-option v-for="option in options" :key="option.value" :label="option.label" :value="option.value" />
-            </el-select>
-          </div>
-          <div class="title">
-            <span style="font-size: 16px">{{ item.label }}（{{ item.type }}）</span>
-            <div>
-              <span>占比情况</span>
-              <el-table :data="getTableData(item)" height="350" style="width: 100%">
-                <el-table-column prop="fieldName" sortable label="选项名称" width="280"> </el-table-column>
-                <el-table-column prop="data" sortable label="选项总数" width="280"> </el-table-column>
-                <el-table-column prop="proportion" sortable label="占比情况" width="280"> </el-table-column>
-              </el-table>
+          <div class="analysis-toolbar">
+            <span class="analysis-title">{{ item.label }}（{{ item.type }}）</span>
+            <div class="analysis-chart-selector">
+              <span>图表类型：</span>
+              <el-select v-model="item.chartType" placeholder="请选择">
+                <el-option v-for="option in options" :key="option.value" :label="option.label" :value="option.value" />
+              </el-select>
             </div>
           </div>
-          <t-chart
-            v-if="item.data.some((count) => count > 0)"
-            :option="getCharData(item)"
-            :init-options="initOptions"
-            theme="tduck-echarts-theme"
-          />
-          <el-empty v-else description="暂无统计数据" />
+          <div class="analysis-content-grid">
+            <section class="analysis-table-panel">
+              <h3>占比情况</h3>
+              <el-table :data="getTableData(item)" height="350" style="width: 100%">
+                <el-table-column prop="fieldName" sortable label="选项名称" min-width="180" />
+                <el-table-column prop="data" sortable label="选项总数" min-width="110" />
+                <el-table-column prop="proportion" sortable label="占比情况" min-width="120" />
+              </el-table>
+            </section>
+            <section class="analysis-chart-panel">
+              <t-chart
+                v-if="item.data.some((count) => count > 0)"
+                class="analysis-chart"
+                :option="getCharData(item)"
+                :init-options="initOptions"
+                theme="tduck-echarts-theme"
+              />
+              <el-empty v-else description="暂无统计数据" />
+            </section>
+          </div>
         </div>
         <el-divider />
       </div>
@@ -157,13 +162,9 @@ export default {
             data: [],
             //重点
             label: {
-              normal: {
-                formatter: '{b} {c}  ({d}%)',
-                textStyle: {
-                  fontWeight: 'normal',
-                  fontSize: 14
-                }
-              }
+              formatter: '{b} {c}  ({d}%)',
+              fontWeight: 'normal',
+              fontSize: 14
             }
           }
         ]
@@ -198,23 +199,96 @@ export default {
 <style lang="scss" scoped>
 .analysis {
   width: 100%;
-  // padding: 20px;
+
   .content {
     padding: 20px;
     width: 100%;
+  }
 
-    .title {
-      font-size: 14px;
-      padding: 0 30px;
-      height: 54px;
-      line-height: 54px;
+  .analysis-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .analysis-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .analysis-chart-selector {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .analysis-content-grid {
+    display: grid;
+    grid-template-columns: minmax(420px, 1fr) minmax(360px, 1fr);
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .analysis-table-panel,
+  .analysis-chart-panel {
+    min-width: 0;
+  }
+
+  .analysis-table-panel h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .analysis-chart-panel {
+    display: flex;
+    align-items: center;
+  }
+
+  .analysis-chart {
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 1000px) {
+  .analysis {
+    .analysis-content-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .analysis {
+    .content {
+      padding: 12px 0;
+    }
+
+    .analysis-toolbar {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .analysis-chart-selector,
+    .analysis-chart-selector .el-select {
       width: 100%;
-      display: flex;
-      justify-content: space-between;
+    }
 
-      .select {
-        float: right;
-      }
+    .analysis-chart-selector {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .analysis-content-grid {
+      gap: 16px;
     }
   }
 }
